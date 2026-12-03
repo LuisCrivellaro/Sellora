@@ -12,6 +12,9 @@ import type {
   ProjectStatus,
   ProposalStatus,
   Segment,
+  SiteCostCategory,
+  SiteCostRecurrence,
+  SitePublicationStatus,
   SiteType,
   TransactionStatus,
   WebsiteSituation,
@@ -225,3 +228,14 @@ export const expenseCategoryLabel: Record<ExpenseCategory, string> = {
   equipamentos: "Equipamentos",
   outros: "Outros",
 };
+
+export const SITE_PUBLICATION_STATUSES = ["em_preparacao", "publicado", "suspenso", "encerrado"] as const satisfies readonly SitePublicationStatus[];
+export const sitePublicationMeta: Record<SitePublicationStatus, Meta> = {
+  em_preparacao: { label: "Em preparação", tone: "lilac" },
+  publicado: { label: "No ar", tone: "mint" },
+  suspenso: { label: "Suspenso", tone: "warn" },
+  encerrado: { label: "Encerrado", tone: "ghost" },
+};
+export const SITE_COST_CATEGORIES = ["hospedagem", "dominio", "ferramentas", "terceiros", "outros"] as const satisfies readonly SiteCostCategory[];
+export const SITE_COST_RECURRENCES = ["mensal", "anual", "unico"] as const satisfies readonly SiteCostRecurrence[];
+export const siteCostRecurrenceLabel: Record<SiteCostRecurrence, string> = { mensal: "Mensal", anual: "Anual", unico: "Uma vez" };

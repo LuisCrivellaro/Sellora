@@ -11,6 +11,7 @@ import {
   profileSchema,
   projectDatesRefinement,
   projectInputBaseSchema,
+  projectSiteSchema,
   proposalInputSchema,
   proposalItemSchema,
   transactionInputSchema,
@@ -68,6 +69,7 @@ export const projectRowSchema = projectInputBaseSchema
     publishedAt: isoOrNull,
     deliveredAt: isoOrNull,
     contractCancelledAt: isoOrNull.default(null),
+    site: projectSiteSchema.nullable().default(null),
     createdAt: iso,
     updatedAt: iso,
   })
@@ -102,6 +104,7 @@ export const transactionRowSchema = transactionInputSchema.extend({
   projectId: ref,
   dueDate: iso,
   cancelled: z.boolean(),
+  sourceKey: z.string().min(1).max(200).nullable().default(null),
   createdAt: iso,
   updatedAt: iso,
 });

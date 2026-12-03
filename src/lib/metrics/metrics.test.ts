@@ -86,6 +86,7 @@ describe("leads", () => {
 
 describe("projetos", () => {
   const project = (done: number, total: number, stage: Project["stage"], deliveredAt: string | null = null): Project => ({
+    site: null,
     id: "p",
     clientId: "c",
     proposalId: null,
@@ -122,6 +123,7 @@ describe("projetos", () => {
 
 describe("financeiro", () => {
   const tx = (amount: number, paid: number[], dueOffset: number, cancelled = false): Transaction => ({
+    sourceKey: null,
     id: "t",
     kind: "receita",
     clientId: null,

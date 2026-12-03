@@ -1,7 +1,8 @@
 "use client";
 
-import { DEFAULT_PROJECT_TASKS, LEAD_STAGES, leadStageMeta, proposalStatusMeta } from "../constants";
-import { addDays } from "../dates";
+import { DEFAULT_PROJECT_TASKS, LEAD_STAGES, leadStageMeta, proposalStatusMeta, sitePublicationMeta } from "../constants";
+import { addDays, fromInputDate } from "../dates";
+import { pendingSiteCosts } from "../sites/costs";
 import { proposalTotal } from "../metrics/proposals";
 import { normalizeName, phoneDigits } from "../prospecting/classify";
 import {
@@ -22,6 +23,8 @@ import {
   type ProjectInput,
   type ProposalInput,
   type TransactionInput,
+  projectSiteInputSchema,
+  type ProjectSiteInput,
 } from "../schemas";
 import type {
   Activity,
@@ -684,6 +687,7 @@ export function closeSale(proposalId: ID): SaleResult {
       publishedAt: null,
       deliveredAt: null,
       contractCancelledAt: null,
+      site: null,
       notes: proposal.scope ?? "",
       createdAt: t,
       updatedAt: t,
@@ -700,6 +704,7 @@ export function closeSale(proposalId: ID): SaleResult {
       notes: "",
       payments: [],
       cancelled: false,
+      sourceKey: null,
       createdAt: t,
       updatedAt: t,
     }));
@@ -757,6 +762,7 @@ export function createProject(input: ProjectInput): Project {
     publishedAt: data.publishedUrl ? t : null,
     deliveredAt: null,
     contractCancelledAt: null,
+    site: null,
     id: uid("proj"),
     createdAt: t,
     updatedAt: t,
@@ -1004,7 +1010,7 @@ export function createTransaction(input: TransactionInput, settleNow?: SettleNow
   const t = nowIso();
   const payments = settleNow ? [{ id: uid("pay"), ...paymentInputSchema.parse({ amount: data.amount, date: settleNow.date, method: settleNow.method ?? "", note: settleNow.note ?? "" }) }] : [];
   if (settleNow) guardDuplicate(`new|${data.kind}|${data.description.toLowerCase()}|${cents(data.amount)}|${dayOf(settleNow.date)}`);
-  const tx: Transaction = { ...data, payments, cancelled: false, id: uid("tx"), createdAt: t, updatedAt: t };
+  const tx: Transaction = { ...data, payments, cancelled: false, sourceKey: null, id: uid("tx"), createdAt: t, updatedAt: t };
   commit((db) => ({ ...db, transactions: [tx, ...db.transactions] }));
   return tx;
 }
@@ -1080,6 +1086,60 @@ export function setTransactionCancelled(id: ID, cancelled: boolean) {
     activities: [financeLog(tx, `${cancelled ? "lançamento cancelado" : "lançamento reativado"} — “${tx.description}” (${brl(tx.amount)})`), ...db.activities],
     transactions: db.transactions.map((x) => (x.id === id ? { ...x, cancelled, updatedAt: nowIso() } : x)),
   }));
+}
+
+/* ───────────────────────────── Sites vendidos (Fase 2A) ───────────────────────────── */
+
+function siteLog(project: Pick<Project, "clientId" | "id">, description: string): Activity {
+  const t = nowIso();
+  return { id: uid("act"), leadId: null, clientId: project.clientId, projectId: project.id, type: "nota", description: `Site: ${description}`.slice(0, 500), dueAt: null, completedAt: t, createdAt: t };
+}
+
+/**
+ * Grava o site no ar do projeto: domínio, provedor, status, renovação e custos.
+ * O endereço público continua em `publishedUrl` (o mesmo campo do formulário do projeto).
+ * Cadastro e mudança de status ficam no histórico do projeto. Nada é publicado aqui.
+ */
+export function updateProjectSite(projectId: ID, input: ProjectSiteInput): Project {
+  const { publishedUrl, ...site } = projectSiteInputSchema.parse(input);
+  const current = getDb().projects.find((p) => p.id === projectId);
+  if (!current) throw new Error("Projeto não encontrado.");
+  const t = nowIso();
+  const saved: Project = { ...current, publishedUrl, publishedAt: publishedUrl ? (current.publishedAt ?? t) : null, site: { ...site, updatedAt: t }, updatedAt: t };
+  const before = current.site?.status;
+  const label = (s: keyof typeof sitePublicationMeta) => sitePublicationMeta[s].label;
+  const log = before === site.status ? [] : [siteLog(saved, before ? `status ${label(before)} → ${label(site.status)}` : `cadastrado (${label(site.status)})`)];
+  commit((db) => ({ ...db, activities: [...log, ...db.activities], projects: db.projects.map((p) => (p.id === projectId ? saved : p)) }));
+  return saved;
+}
+
+/**
+ * Lança no financeiro os vencimentos de custo do site que o usuário viu na tela
+ * (despesas a pagar, sem pagamento registrado). Idempotente: a pendência é
+ * recalculada dentro da gravação e vencimento já lançado — ou cancelado — fica de fora.
+ */
+export function postSiteCosts(projectId: ID, keys: readonly string[], now: Date = new Date()): Transaction[] {
+  const project = getDb().projects.find((p) => p.id === projectId);
+  if (!project) throw new Error("Projeto não encontrado.");
+  if (!project.site) throw new Error("Cadastre o site do projeto antes de lançar custos.");
+  const wanted = new Set(keys);
+  let created: Transaction[] = [];
+  commit((db) => {
+    const p = db.projects.find((x) => x.id === projectId);
+    if (!p) return db;
+    const t = nowIso();
+    created = pendingSiteCosts(p, db.transactions, now)
+      .filter((o) => wanted.has(o.key))
+      .map((o) => {
+        const data = transactionInputSchema.parse({ kind: "custo", clientId: p.clientId, projectId: p.id, description: o.description, amount: o.amount, dueDate: fromInputDate(o.due), category: o.category, notes: "" });
+        return { ...data, payments: [], cancelled: false, sourceKey: o.key, id: uid("tx"), createdAt: t, updatedAt: t };
+      });
+    if (!created.length) return db;
+    const total = created.reduce((sum, x) => sum + cents(x.amount), 0) / 100;
+    const what = created.length === 1 ? `custo do site lançado — “${created[0].description}” (${brl(total)})` : `${created.length} custos do site lançados (${brl(total)})`;
+    return { ...db, activities: [financeLog({ clientId: p.clientId, projectId: p.id }, what), ...db.activities], transactions: [...created, ...db.transactions] };
+  });
+  return created;
 }
 
 /**

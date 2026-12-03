@@ -1,5 +1,6 @@
 import type { Activity, Client, Lead } from "../types";
 import { leadDemoSchema } from "../demos/model";
+import { projectSiteSchema } from "../schemas";
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from "../constants";
 import type { ChangeSet, ItemRecord, PaymentRecord, ProjectRecord, ProposalRecord, TableName, TaskRecord, TransactionRecord } from "./sync";
 
@@ -99,6 +100,7 @@ export function projectToRow(p: ProjectRecord): Row {
     published_at: p.publishedAt,
     delivered_at: p.deliveredAt,
     contract_cancelled_at: p.contractCancelledAt,
+    site: p.site ?? null,
     notes: p.notes,
     created_at: p.createdAt,
     updated_at: p.updatedAt,
@@ -150,6 +152,7 @@ export function transactionToRow(t: TransactionRecord): Row {
     category: t.category,
     notes: t.notes,
     cancelled: t.cancelled,
+    source_key: t.sourceKey ?? null,
     created_at: t.createdAt,
     updated_at: t.updatedAt,
   };
@@ -238,6 +241,7 @@ export function projectFromRow(r: Row): ProjectRecord {
     publishedAt: tsOrNull(r.published_at),
     deliveredAt: tsOrNull(r.delivered_at),
     contractCancelledAt: tsOrNull(r.contract_cancelled_at),
+    site: projectSiteSchema.safeParse(r.site).data ?? null,
     notes: str(r.notes),
     createdAt: ts(r.created_at),
     updatedAt: ts(r.updated_at),
@@ -304,6 +308,7 @@ export function transactionFromRow(r: Row): TransactionRecord {
     category: (EXPENSE_CATEGORIES as readonly string[]).includes(str(r.category)) ? (str(r.category) as TransactionRecord["category"]) : "",
     notes: str(r.notes),
     cancelled: Boolean(r.cancelled),
+    sourceKey: idOrNull(r.source_key),
     createdAt: ts(r.created_at),
     updatedAt: ts(r.updated_at),
   };

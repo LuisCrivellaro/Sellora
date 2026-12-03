@@ -1,5 +1,6 @@
 import { DEFAULT_PROJECT_TASKS, LEAD_STAGES, PROJECT_STAGES } from "../constants";
 import { addDays } from "../dates";
+import { addCalendarMonths, localToday } from "../sites/costs";
 import { DEFAULT_FOLLOW_UP_RULES, followUpRulesComplete, normalizeFollowUpRules } from "../followups/rules";
 import type {
   Activity,
@@ -10,6 +11,7 @@ import type {
   LeadSource,
   LeadStage,
   Project,
+  ProjectSite,
   ProjectStage,
   Proposal,
   Segment,
@@ -141,6 +143,23 @@ function slug(s: string) {
     .replace(/[^a-z0-9]+/g, "");
 }
 
+/** Site no ar de um projeto entregue (Demonstração): hospedagem mensal e renovação anual do domínio, ainda não lançadas. */
+function demoSite(name: string, deliveredAt: string): ProjectSite {
+  const delivered = localToday(new Date(deliveredAt));
+  return {
+    domain: `${name}.com.br`,
+    provider: "Hospedagem de exemplo (Demonstração)",
+    status: "publicado",
+    renewsOn: addCalendarMonths(delivered, 12),
+    notes: "",
+    costs: [
+      { id: `cost_${name}_hosp`, label: "Hospedagem", category: "hospedagem", amount: 29.9, recurrence: "mensal", firstDue: addCalendarMonths(delivered, 1), endsOn: null },
+      { id: `cost_${name}_dom`, label: "Renovação do domínio", category: "dominio", amount: 40, recurrence: "anual", firstDue: addCalendarMonths(delivered, 12), endsOn: null },
+    ],
+    updatedAt: deliveredAt,
+  };
+}
+
 /** Completa campos criados depois (dados antigos do navegador ou do banco) sem perder o que já existe. */
 export function normalizeDatabase(db: Database): Database {
   const settings = { ...structuredClone(defaultSettings), ...db.settings };
@@ -152,15 +171,17 @@ export function normalizeDatabase(db: Database): Database {
   const needsFinance =
     db.projects.some((p) => p.contractCancelledAt === undefined) ||
     db.transactions.some((t) => t.category === undefined || t.notes === undefined || t.payments.some((p) => p.method === undefined));
-  if (sameSettings && !needsScope && !needsDemo && !needsFinance) return db;
+  // Fase 2A: site vendido no projeto e origem automática dos lançamentos.
+  const needsSites = db.projects.some((p) => p.site === undefined) || db.transactions.some((t) => t.sourceKey === undefined);
+  if (sameSettings && !needsScope && !needsDemo && !needsFinance && !needsSites) return db;
   return {
     ...db,
     settings,
     leads: needsDemo ? db.leads.map((l) => ({ ...l, demo: l.demo ?? null })) : db.leads,
     proposals: needsScope ? db.proposals.map((p) => ({ ...p, scope: p.scope ?? "" })) : db.proposals,
-    projects: needsFinance ? db.projects.map((p) => ({ ...p, contractCancelledAt: p.contractCancelledAt ?? null })) : db.projects,
-    transactions: needsFinance
-      ? db.transactions.map((t) => ({ ...t, category: t.category ?? "", notes: t.notes ?? "", payments: t.payments.map((p) => ({ ...p, method: p.method ?? "" })) }))
+    projects: needsFinance || needsSites ? db.projects.map((p) => ({ ...p, contractCancelledAt: p.contractCancelledAt ?? null, site: p.site ?? null })) : db.projects,
+    transactions: needsFinance || needsSites
+      ? db.transactions.map((t) => ({ ...t, category: t.category ?? "", notes: t.notes ?? "", sourceKey: t.sourceKey ?? null, payments: t.payments.map((p) => ({ ...p, method: p.method ?? "" })) }))
       : db.transactions,
   };
 }
@@ -448,6 +469,7 @@ export function createSeed(now: Date = new Date()): Database {
       publishedAt: deliveredAt,
       deliveredAt,
       contractCancelledAt: null,
+      site: plan.delivered ? demoSite(slug(lead.name), deliveredAt as string) : null,
       notes: "",
       createdAt: start.toISOString(),
       updatedAt: start.toISOString(),
@@ -474,6 +496,7 @@ export function createSeed(now: Date = new Date()): Database {
       notes: "",
       payments: [{ id: id("pay"), amount: half, date: addDays(start, between(0, 2)).toISOString(), method: "pix", note: "" }],
       cancelled: false,
+      sourceKey: null,
       createdAt: start.toISOString(),
       updatedAt: start.toISOString(),
     });
@@ -496,6 +519,7 @@ export function createSeed(now: Date = new Date()): Database {
           ? [{ id: id("pay"), amount: Math.round((value - half) / 2), date: addDays(balanceDue, 1).toISOString(), method: "transferencia", note: "" }]
           : [],
       cancelled: false,
+      sourceKey: null,
       createdAt: start.toISOString(),
       updatedAt: start.toISOString(),
     });
@@ -512,6 +536,7 @@ export function createSeed(now: Date = new Date()): Database {
         notes: "",
         payments: [{ id: id("pay"), amount: 40, date: deliveredAt as string, method: "pix", note: "" }],
         cancelled: false,
+      sourceKey: null,
         createdAt: deliveredAt as string,
         updatedAt: deliveredAt as string,
       });

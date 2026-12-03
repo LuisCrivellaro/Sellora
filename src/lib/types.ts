@@ -108,6 +108,36 @@ export interface ProjectTask {
   doneAt: string | null;
 }
 
+/** Situação do site vendido (Fase 2A). */
+export type SitePublicationStatus = "em_preparacao" | "publicado" | "suspenso" | "encerrado";
+export type SiteCostRecurrence = "unico" | "mensal" | "anual";
+export type SiteCostCategory = "hospedagem" | "dominio" | "ferramentas" | "terceiros" | "outros";
+
+/** Custo do site pago pela Sellora (hospedagem, domínio…). Cada vencimento vira um lançamento de despesa, uma vez só. */
+export interface SiteCost {
+  id: ID;
+  label: string;
+  category: SiteCostCategory;
+  amount: number;
+  recurrence: SiteCostRecurrence;
+  /** Primeiro vencimento a lançar (AAAA-MM-DD); vencimentos anteriores não são criados. */
+  firstDue: string;
+  /** Último vencimento (AAAA-MM-DD) ou null (sem fim). */
+  endsOn: string | null;
+}
+
+/** Operação do site vendido, guardada no projeto. O endereço público é `Project.publishedUrl`. */
+export interface ProjectSite {
+  domain: string;
+  provider: string;
+  status: SitePublicationStatus;
+  /** Próxima renovação (domínio ou plano), AAAA-MM-DD. */
+  renewsOn: string | null;
+  notes: string;
+  costs: SiteCost[];
+  updatedAt: string;
+}
+
 export interface Project {
   id: ID;
   clientId: ID;
@@ -125,6 +155,8 @@ export interface Project {
   deliveredAt: string | null;
   /** Contrato cancelado: deixa de contar como receita contratada (o já recebido continua no caixa). */
   contractCancelledAt: string | null;
+  /** Site no ar (domínio, provedor, renovação, custos). null até ser cadastrado. */
+  site: ProjectSite | null;
   notes: string;
   createdAt: string;
   updatedAt: string;
@@ -196,6 +228,8 @@ export interface Transaction {
   notes: string;
   payments: Payment[];
   cancelled: boolean;
+  /** Origem automática (ex.: vencimento de custo de site); impede lançar o mesmo vencimento duas vezes. null = lançado à mão. */
+  sourceKey: string | null;
   createdAt: string;
   updatedAt: string;
 }
