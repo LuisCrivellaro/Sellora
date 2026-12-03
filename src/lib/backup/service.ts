@@ -4,6 +4,7 @@ import { copyFile, lstat, mkdir, readdir, readFile, rename, rm, stat, statfs, wr
 import path from "node:path";
 import { z } from "zod";
 import { demoDataRoot } from "../demos/codex-server";
+import { logEvent } from "../logging/logger";
 
 /**
  * Backups locais do Sellora. Cada backup é uma pasta <raiz>/<id> com:
@@ -28,7 +29,8 @@ const ID_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-(auto|manual|saf
 export const backupIdSchema = z.string().regex(ID_PATTERN, "Identificador de backup inválido.");
 
 /** Pastas e arquivos de <dados> que nunca entram no backup (temporários ou credenciais). */
-const SKIP_DIRS = new Set(["workspace", ".claude", ".codex", "node_modules"]);
+/** `logs` fica de fora: registro técnico local, não é dado do usuário. */
+const SKIP_DIRS = new Set(["workspace", ".claude", ".codex", "node_modules", "logs"]);
 const SKIP_FILE = /(^\.env)|(\.env$)|(^auth\.json$)|(credentials)/i;
 
 export const backupRoot = () =>
@@ -369,10 +371,13 @@ async function writeBackup(input: z.output<typeof createBackupInputSchema>, now:
     };
     await writeFile(path.join(staging, MANIFEST), JSON.stringify(manifest, null, 2));
     await rename(staging, path.join(root, id));
+    const summary = summarize(manifest);
+    void logEvent("info", "backup", "backup_criado", { fields: { id, kind: input.kind, mode: input.mode, files: summary.fileCount, bytes: summary.totalBytes } });
     await rotate();
-    return summarize(manifest);
+    return summary;
   } catch (error) {
     await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+    void logEvent("error", "backup", "backup_falhou", { error, fields: { id, kind: input.kind } });
     if (error instanceof BackupError) throw error;
     const code = (error as NodeJS.ErrnoException).code;
     throw new BackupError(
@@ -391,6 +396,7 @@ async function rotate() {
     ...backups.filter((b) => b.kind === "safety").slice(KEEP_SAFETY),
   ];
   for (const b of remove) await rm(path.join(backupRoot(), b.id), { recursive: true, force: true });
+  if (remove.length) void logEvent("info", "backup", "rotacao", { fields: { removed: remove.map((b) => b.id), keepAuto: settings.keepAuto } });
 }
 
 /**
@@ -427,6 +433,7 @@ export function restoreBackupFiles(id: string): Promise<{ added: number; unchang
         else throw error;
       }
     }
+    void logEvent(conflicts.length ? "warn" : "info", "backup", "arquivos_restaurados", { fields: { id, added, unchanged, conflicts: conflicts.length } });
     return { added, unchanged, conflicts };
   });
 }

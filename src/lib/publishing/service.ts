@@ -6,6 +6,7 @@ import { demoDomain, publicUrlFromFqdn, uniqueSlug } from "./domain";
 import { createGithubClient, type GithubApi } from "./github-client";
 import { deploymentOutcome, deploymentStatusText, reconcileStatus } from "./status";
 import { listPublications, readPublication, writePublication } from "./store";
+import { logEvent } from "../logging/logger";
 import type { OperationKind, PublicationHealth, PublicationOperation, PublicationRecord, PublicationView } from "./types";
 
 /**
@@ -88,8 +89,7 @@ function log(record: PublicationRecord, operation: PublicationOperation | undefi
   const clean = redactSecrets(message, config).slice(0, 400);
   if (operation) operation.events = [...operation.events, { at: now(), level, message: clean }].slice(-40);
   // Log técnico do servidor: identificadores e mensagem já sem segredos (nunca tokens ou conteúdo da demo).
-  const line = `[publicação] lead=${record.leadId} app=${record.coolifyAppUuid ?? "-"} op=${operation?.id ?? "-"} ${clean}`;
-  if (level === "error") console.error(line); else if (level === "warn") console.warn(line); else console.info(line);
+  void logEvent(level, "publicacao", "operacao", { message: clean, fields: { leadId: record.leadId, app: record.coolifyAppUuid ?? null, op: operation?.id ?? null } });
 }
 
 /** Inicia uma operação de publicação. Devolve na hora; o progresso fica no registro (GET). */

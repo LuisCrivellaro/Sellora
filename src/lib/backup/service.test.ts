@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEmptyDatabase } from "../data/seed";
+import { flushLogsForTests, readRecentLogs } from "../logging/logger";
 import {
   backupStatus,
   createBackup,
@@ -136,6 +137,22 @@ describe("backups locais", () => {
     expect(lowDiskSpace(512 * 1024 ** 2, 1)).toBe(true);
     expect(lowDiskSpace(5 * 1024 ** 3, 2 * 1024 ** 3)).toBe(true);
     expect(lowDiskSpace(5 * 1024 ** 3, 1024 ** 3)).toBe(false);
+  });
+
+  it("registra criação e rotação no log técnico, sem copiar os logs para o backup", async () => {
+    vi.stubEnv("SELLORA_LOG_DIR", path.join(dataDir, "logs"));
+    await flushLogsForTests();
+    await writeBackupSettings({ enabled: true, intervalHours: 24, keepAuto: 1 });
+    await createBackup({ kind: "auto", mode: "local", crm: crm() }, new Date("2026-12-01T06:00:00.000Z"));
+    await flushLogsForTests();
+    const second = await createBackup({ kind: "auto", mode: "local", crm: crm() }, new Date("2026-12-02T06:00:00.000Z"));
+    await flushLogsForTests();
+    const events = (await readRecentLogs({ source: "backup", days: 14 })).entries;
+    expect(events.map((e) => e.event)).toEqual(["rotacao", "backup_criado", "backup_criado"]);
+    expect(events[1].fields).toMatchObject({ id: second.id, kind: "auto", mode: "local" });
+    const manifest = JSON.parse(await readFile(path.join(backupDir, second.id, "manifest.json"), "utf8"));
+    expect(manifest.files.some((f: { path: string }) => f.path.startsWith("files/logs/"))).toBe(false);
+    expect(manifest.files.some((f: { path: string }) => f.path === "files/jobs/j1.json")).toBe(true);
   });
 
   it("dois backups simultâneos não colidem", async () => {

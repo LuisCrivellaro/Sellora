@@ -1,6 +1,7 @@
 import { JOB_LIMITS, type ExecutorId } from "./config";
 import { runOsmProspecting, type Progress } from "./executor";
 import { SourceError } from "./osm";
+import { logEvent } from "../logging/logger";
 import type { JobView, ProspectParams } from "./types";
 import { uid } from "../utils";
 import { recordProspectRun } from "./run-log";
@@ -107,7 +108,7 @@ export function startJob(owner: string, params: ProspectParams, executor: Execut
         return;
       }
       const message = e instanceof SourceError ? e.message : "Falha inesperada na pesquisa. Tente novamente.";
-      if (!(e instanceof SourceError)) console.error("[sellora:prospeccao]", e);
+      void logEvent(e instanceof SourceError ? "warn" : "error", "prospeccao", "pesquisa_falhou", { error: e, fields: { jobId: job.view.id } });
       finish(job, "failed", message);
     }
   })();
