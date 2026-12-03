@@ -253,6 +253,19 @@ O método manual continua disponível em **Adicionar à fila**, com aprovação 
 
 Sem Coolify, com falha na publicação, QA pendente, imagem substituta, revisão visual indisponível ou mensagem editada, a demo permanece salva e a pendência aparece na fila. **Tentar preparar envio** reutiliza a demo e não gera outra. Os dois avisos informativos de categoria/telefone ausente são mantidos no relatório; a ausência de telefone aparece antes de abrir o WhatsApp. Mantenha o Sellora aberto; após reabrir, use **Retomar**. Pausa/cancelamento afetam somente a preparação escolhida e preservam a demo; publicação já iniciada no Coolify pode terminar e não é desfeita.
 
+## Testes de ponta a ponta (E2E)
+`npm run test:e2e` abre o app de verdade no Edge instalado (Playwright com `channel: "msedge"`; nenhum navegador é baixado) e percorre os fluxos essenciais em 1280×900, com Home e cadastro de lead repetidos em 390×844 (`@celular`):
+
+| Fluxo | O que confere | Arquivo |
+|---|---|---|
+| Home em demonstração | Rótulo de dados fictícios, indicadores, fila do dia, sem rolagem lateral; barra lateral leva a Leads e Financeiro | `e2e/home.spec.ts` |
+| Criar lead | Campos obrigatórios recusados com foco no primeiro erro; cadastro abre a ficha, aparece na busca e continua depois de recarregar | `e2e/leads.spec.ts` |
+| Mover no pipeline | Menu "Mover para…" do cartão no Kanban troca a coluna e a etapa persiste | `e2e/leads.spec.ts` |
+| Financeiro › Rentabilidade | Período, base e agrupamento mudam a tabela; o nome do projeto abre o financeiro do projeto | `e2e/finance.spec.ts` |
+| Backup manual | Backup gravado na pasta isolada com manifesto; CRM baixado é JSON com os mesmos leads; servidor fora no meio do pedido mostra "Nada foi alterado" e o botão volta a funcionar | `e2e/backups.spec.ts` |
+
+Como funciona: o Playwright sobe um `next dev` próprio em `127.0.0.1:3195` com `SELLORA_DATA_DIR` e `SELLORA_BACKUP_DIR` numa pasta temporária criada a cada execução e apagada no fim (`SELLORA_E2E_KEEP=1` mantém). Supabase e chave da nuvem ficam vazios à força, então os testes nunca tocam dados reais nem serviço pago; o CRM do modo local vive no navegador, e cada teste começa com a base de demonstração de um perfil novo. Qualquer `console.error` ou erro não tratado na página reprova o teste. Feche um `npm run dev` aberto nesta pasta antes (o Next não deixa dois `next dev` na mesma pasta). Sem Edge (macOS), use `SELLORA_E2E_CHANNEL=chrome npm run test:e2e`. Relatório em `playwright-report/` e rastros das falhas em `test-results/e2e/` (ambos ignorados pelo Git).
+
 ## Qualidade e segurança
 Aplicação autenticada; dados reais somente no backend; RLS; validação de formulários; sem chaves no Git; sem scraping agressivo; sem envios em massa ou cobranças automáticas. Publicação automática exige a opção de preparação e Coolify configurado. E2E nos fluxos essenciais, lint, typecheck e build antes da entrega.
 

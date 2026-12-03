@@ -19,6 +19,7 @@
 - Registros técnicos locais (14 dias, sem segredos nem dados do CRM) para entender falhas de backup, auditoria, prospecção, publicação e Supabase.
 - Saúde do sistema em Configurações: pastas, espaço em disco, backup atrasado, Claude Code, Codex, navegador, internet, gerações interrompidas e erros recentes, cada um com o que fazer, e os registros recentes na mesma tela.
 - Testes de falha cobrindo disco cheio no backup, ferramentas locais ausentes e app fechado no meio de uma geração (os demais cenários já tinham teste).
+- Testes de ponta a ponta no navegador (`npm run test:e2e`): Home, cadastro de lead, pipeline, rentabilidade e backup manual, no computador e no celular, com dados temporários que nunca tocam o CRM real.
 
 ## 1.7 — 2026-11-16
 
