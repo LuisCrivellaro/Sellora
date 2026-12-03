@@ -12,6 +12,7 @@ import type { Lead } from "@/lib/types";
 import { DemoCanvas } from "./demo-canvas";
 import { LeadDemoPanel } from "./lead-demo-panel";
 import { OutreachPanel } from "@/components/outreach/outreach-panel";
+import { DemoComparisonPanel } from "@/components/audit/demo-comparison-panel";
 import { canGenerateDemos, enqueueDemoGeneration, useDemoGenerator } from "@/lib/demos/generation-client";
 
 export function DemoReview({ lead, onClose, onOpenLead }: { lead: Lead | null; onClose: () => void; onOpenLead: (id: string) => void }) {
@@ -25,6 +26,7 @@ export function DemoReview({ lead, onClose, onOpenLead }: { lead: Lead | null; o
         <LeadDemoPanel key={`${lead.id}:${lead.demo.updatedAt}`} lead={lead} embedded />
         <Button size="sm" variant="ghost" className="mt-3" onClick={() => { onClose(); onOpenLead(lead.id); }}>Ver ficha completa no CRM</Button>
       </div>
+      {lead.demo.status !== "rejected" && <div className="min-w-0 xl:col-span-2"><DemoComparisonPanel lead={lead} /></div>}
     </div>}
   </Modal>;
 }

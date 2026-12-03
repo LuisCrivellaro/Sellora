@@ -6,7 +6,7 @@ import { SegmentedBar } from "@/components/charts/segmented-bar";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/dashboard-badge";
 import { useToast } from "@/components/ui/toast";
-import { getAudit, listLeadAudits, shotUrl, startAudit } from "@/lib/audit/client";
+import { AUDITS_CHANGED, getAudit, listLeadAudits, shotUrl, startAudit } from "@/lib/audit/client";
 import { auditCategories, CATEGORY_LABEL, type AuditCheck, type AuditReport, type AuditSummary } from "@/lib/audit/types";
 import type { Lead } from "@/lib/types";
 import { dashboardTone as tone } from "@/lib/visualization";
@@ -26,14 +26,22 @@ export function SiteAuditPanel({ lead }: { lead: Lead }) {
 
   useEffect(() => {
     let cancelled = false;
-    listLeadAudits(lead.id)
-      .then(async ({ audits }) => {
-        const report = audits[0] ? await getAudit(audits[0].id) : null;
-        if (!cancelled) setState({ phase: "ready", history: audits, report });
-      })
-      .catch((error: Error) => !cancelled && setState({ phase: "error", message: error.message }));
+    const load = () =>
+      listLeadAudits(lead.id)
+        .then(async ({ audits }) => {
+          const report = audits[0] ? await getAudit(audits[0].id) : null;
+          if (!cancelled) setState({ phase: "ready", history: audits, report });
+        })
+        .catch((error: Error) => !cancelled && setState({ phase: "error", message: error.message }));
+    void load();
+    // A comparação antes/depois (1B) pode auditar o site atual: recarrega para mostrar o relatório novo.
+    const changed = (event: Event) => {
+      if ((event as CustomEvent<{ leadId?: string }>).detail?.leadId === lead.id) void load();
+    };
+    window.addEventListener(AUDITS_CHANGED, changed);
     return () => {
       cancelled = true;
+      window.removeEventListener(AUDITS_CHANGED, changed);
     };
   }, [lead.id]);
 

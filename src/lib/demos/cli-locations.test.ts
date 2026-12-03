@@ -28,7 +28,8 @@ describe("descoberta dos CLIs", () => {
     await touch(old, "#!/bin/sh\n", new Date("2026-11-01"));
     await touch(recent, "#!/bin/sh\n", new Date("2026-12-01"));
     const found = await findClaude({ platform: "darwin", env: { PATH: "" }, home, nodeBin: path.join(home, "node", "bin") });
-    expect(found).toEqual({ path: recent, source: "app Claude" });
+    // Plataforma simulada (darwin): o módulo junta caminhos com path.posix, inclusive quando o teste roda no Windows.
+    expect(found).toEqual({ path: path.posix.join(home, "Library", "Application Support", "Claude", "claude-code", "2.1.331", "bbb", "claude.app", "Contents", "MacOS", "claude"), source: "app Claude" });
   });
 
   it("variável explícita e PATH têm prioridade sobre as cópias do app", async () => {
@@ -45,7 +46,7 @@ describe("descoberta dos CLIs", () => {
   it("Codex instalado com npm global ao lado do Node do perfil", async () => {
     const nodeBin = path.join(home, ".local", "node", "bin");
     await touch(path.join(nodeBin, "codex"));
-    expect(await findCodex({ platform: "darwin", env: { PATH: "" }, home, nodeBin })).toEqual({ path: path.join(nodeBin, "codex"), source: "pasta do Node (npm global)" });
+    expect(await findCodex({ platform: "darwin", env: { PATH: "" }, home, nodeBin })).toEqual({ path: path.posix.join(nodeBin, "codex"), source: "pasta do Node (npm global)" });
   });
 
   it("arquivo vazio não conta como instalado", async () => {

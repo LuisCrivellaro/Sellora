@@ -126,12 +126,16 @@ const DOM_SCRIPT = `(() => {
 
 type DomResult = { timing: AuditPass["timing"]; dom: AuditPass["dom"]; height: number };
 
-/** Decide se um pedido da página pode seguir (resolve DNS com cache). */
-export function createRequestGuard(resolve: (host: string) => Promise<string[]> = async (host) => (await lookup(host, { all: true })).map((a) => a.address)) {
+/**
+ * Decide se um pedido da página pode seguir (resolve DNS com cache). `allow` libera, além dos endereços públicos,
+ * só o que ele aceitar: na comparação antes/depois (1B), a origem exata do servidor efêmero da demo.
+ */
+export function createRequestGuard(resolve: (host: string) => Promise<string[]> = async (host) => (await lookup(host, { all: true })).map((a) => a.address), allow?: (url: URL) => boolean) {
   const cache = new Map<string, Promise<boolean>>();
   return async (raw: string): Promise<boolean> => {
     let url: URL;
     try { url = new URL(raw); } catch { return false; }
+    if (allow?.(url)) return true;
     if (url.protocol === "data:" || url.protocol === "blob:") return true;
     if (url.protocol !== "http:" && url.protocol !== "https:") return false;
     const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
@@ -146,7 +150,13 @@ export function createRequestGuard(resolve: (host: string) => Promise<string[]> 
   };
 }
 
-export async function runBrowserAudit(url: string, opts: { timeoutMs?: number } = {}): Promise<BrowserAuditResult> {
+export interface BrowserAuditOptions {
+  timeoutMs?: number;
+  /** Endereços liberados além dos públicos (ver `createRequestGuard`). */
+  allow?: (url: URL) => boolean;
+}
+
+export async function runBrowserAudit(url: string, opts: BrowserAuditOptions = {}): Promise<BrowserAuditResult> {
   const found = await findBrowser();
   const empty = (reason: string): BrowserAuditResult => ({ executed: false, name: found?.source ?? null, reason, desktop: null, mobile: null, shots: {} });
   if (!found) return empty("nenhum Chrome ou Edge encontrado neste computador");
@@ -164,7 +174,7 @@ export async function runBrowserAudit(url: string, opts: { timeoutMs?: number } 
     const { sessionId } = (await session.send("Target.attachToTarget", { targetId, flatten: true })) as { sessionId: string };
     const send = (method: string, params: object = {}) => session.send(method, params, sessionId);
 
-    const allowed = createRequestGuard();
+    const allowed = createRequestGuard(undefined, opts.allow);
     let counters = { requests: 0, bytes: 0, imageBytes: 0, scriptBytes: 0, blockedPrivate: 0, mixedContent: 0, failed: 0 };
     const types = new Map<string, string>();
     let main: { status: number | null; url: string | null } = { status: null, url: null };

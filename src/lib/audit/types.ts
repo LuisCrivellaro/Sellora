@@ -127,3 +127,73 @@ export const summarizeAudit = (r: AuditReport): AuditSummary => ({
   id: r.id, leadId: r.leadId, url: r.url, createdAt: r.createdAt, overall: r.overall, scores: r.scores,
   failed: r.checks.filter((c) => c.status === "fail").length, browser: r.browser.executed,
 });
+
+/* ── Comparação antes/depois (Fase 1B): site atual × demo V6, mesmo motor e mesmas passagens ── */
+
+const statusSchema = z.enum(["pass", "warn", "fail", "unknown"]);
+const shotSchema = z.object({ name: z.string(), label: z.string(), width: z.number(), height: z.number() });
+const scoreSetSchema = z.object({ scores: z.record(z.string(), z.number().nullable()), overall: z.number().nullable() });
+
+export const comparisonRowSchema = z.object({
+  id: z.string(),
+  category: z.enum(auditCategories),
+  label: z.string(),
+  before: z.object({ status: statusSchema, value: z.string() }).nullable(),
+  after: z.object({ status: statusSchema, value: z.string() }).nullable(),
+  /** Medido igual dos dois lados? Só esses entram na nota comparável e nos fatos. */
+  comparable: z.boolean(),
+  /** Motivo de ficar fora da comparação ou ressalva da medição. */
+  note: z.string().nullable(),
+  change: z.enum(["better", "worse", "same"]).nullable(),
+  weight: z.number().positive(),
+});
+export type ComparisonRow = z.infer<typeof comparisonRowSchema>;
+
+export const comparisonReportSchema = z.object({
+  id: z.uuid(),
+  leadId: z.string().nullable(),
+  createdAt: z.string(),
+  durationMs: z.number(),
+  /** Auditoria do site atual usada como "antes" (null: o estabelecimento não tem site cadastrado). */
+  before: z.object({
+    auditId: z.uuid(),
+    url: z.string(),
+    finalUrl: z.string().nullable(),
+    createdAt: z.string(),
+    reused: z.boolean(),
+    browser: z.object({ executed: z.boolean(), reason: z.string().nullable() }),
+    overall: z.number().nullable(),
+    shots: z.array(shotSchema),
+  }).nullable(),
+  /** Demo V6 medida num servidor temporário deste computador, com as mesmas passagens do navegador. */
+  demo: z.object({
+    siteId: z.uuid(),
+    title: z.string().nullable(),
+    browser: z.object({ executed: z.boolean(), name: z.string().nullable(), reason: z.string().nullable() }),
+    desktop: passSchema.nullable(),
+    mobile: passSchema.nullable(),
+    checks: z.array(checkSchema),
+    shots: z.array(shotSchema),
+  }),
+  rows: z.array(comparisonRowSchema),
+  /** Notas calculadas só sobre os itens medidos igual dos dois lados. */
+  comparable: z.object({ count: z.number(), before: scoreSetSchema.nullable(), after: scoreSetSchema }),
+  facts: z.array(z.string()),
+  limitations: z.array(z.string()),
+});
+export type ComparisonReport = z.infer<typeof comparisonReportSchema>;
+
+export interface ComparisonSummary {
+  id: string;
+  leadId: string | null;
+  siteId: string;
+  createdAt: string;
+  before: number | null;
+  after: number | null;
+  count: number;
+}
+
+export const summarizeComparison = (r: ComparisonReport): ComparisonSummary => ({
+  id: r.id, leadId: r.leadId, siteId: r.demo.siteId, createdAt: r.createdAt,
+  before: r.comparable.before?.overall ?? null, after: r.comparable.after.overall, count: r.comparable.count,
+});

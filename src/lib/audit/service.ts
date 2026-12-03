@@ -15,7 +15,7 @@ import { auditReportSchema, summarizeAudit, type AuditReport, type AuditSummary 
 
 export const auditsRoot = () => path.join(demoDataRoot(), "audits");
 const auditId = z.uuid();
-const SHOT_LABELS: Record<string, string> = { desktop: "Computador (primeira tela)", "desktop-full": "Computador (página inteira)", mobile: "Celular (primeira tela)" };
+export const SHOT_LABELS: Record<string, string> = { desktop: "Computador (primeira tela)", "desktop-full": "Computador (página inteira)", mobile: "Celular (primeira tela)" };
 
 export class AuditError extends Error {
   constructor(message: string, readonly status = 400) {
@@ -42,6 +42,24 @@ export function normalizeAuditUrl(raw: string): string {
 let running: Promise<unknown> = Promise.resolve();
 let busy = false;
 export const auditRunning = () => busy;
+
+/**
+ * Fila única das medições em navegador (auditoria e comparação antes/depois): uma por vez, porque cada uma
+ * abre um navegador e simula 4G com CPU mais lenta; duas juntas distorceriam os tempos uma da outra.
+ */
+export function enqueueBrowserJob<T>(task: () => Promise<T>): Promise<T> {
+  const job = async () => {
+    busy = true;
+    try {
+      return await task();
+    } finally {
+      busy = false;
+    }
+  };
+  const next = running.then(job, job);
+  running = next.catch(() => undefined);
+  return next;
+}
 
 async function probe(url: string, signal: AbortSignal): Promise<boolean | null> {
   try {
@@ -96,7 +114,7 @@ async function httpFacts(url: string): Promise<AuditReport["http"] & { finalUrl:
   }
 }
 
-async function toWebp(png: Buffer): Promise<{ data: Buffer; ext: "webp" | "png"; width: number; height: number }> {
+export async function toWebp(png: Buffer): Promise<{ data: Buffer; ext: "webp" | "png"; width: number; height: number }> {
   try {
     const { default: sharp } = await import("sharp");
     const image = sharp(png);
@@ -113,56 +131,55 @@ async function toWebp(png: Buffer): Promise<{ data: Buffer; ext: "webp" | "png";
 export function runAudit(input: { url: string; leadId?: string | null }, deps: { browser?: (url: string) => Promise<BrowserAuditResult>; now?: () => Date } = {}): Promise<AuditReport> {
   const url = normalizeAuditUrl(input.url);
   const leadId = input.leadId ? z.string().max(100).parse(input.leadId) : null;
-  const task = async () => {
-    busy = true;
+  return enqueueBrowserJob(async () => {
     const now = deps.now ?? (() => new Date());
     const started = now();
-    try {
-      const http = await httpFacts(url);
-      const target = http.finalUrl ?? url;
-      const browser: BrowserAuditResult = http.reachable
-        ? await (deps.browser ?? runBrowserAudit)(target)
-        : { executed: false, name: null, reason: "o site não respondeu na verificação HTTP", desktop: null, mobile: null, shots: {} };
-      const { finalUrl, ...httpReport } = http;
-      const checks = buildChecks(httpReport, browser.desktop, browser.mobile, started);
-      const { scores, overall } = scoreChecks(checks);
-      const id = randomUUID();
-      const dir = path.join(auditsRoot(), id);
-      const staging = `${dir}.tmp`;
-      await mkdir(staging, { recursive: true });
-      const shots: AuditReport["shots"] = [];
-      for (const [name, png] of Object.entries(browser.shots)) {
-        const image = await toWebp(png);
-        await writeFile(path.join(staging, `${name}.${image.ext}`), image.data);
-        shots.push({ name: `${name}.${image.ext}`, label: SHOT_LABELS[name] ?? name, width: image.width, height: image.height });
-      }
-      const report: AuditReport = auditReportSchema.parse({
-        id,
-        leadId,
-        url,
-        finalUrl: finalUrl ?? browser.mobile?.finalUrl ?? browser.desktop?.finalUrl ?? null,
-        createdAt: started.toISOString(),
-        durationMs: Math.max(0, now().getTime() - started.getTime()),
-        browser: { executed: browser.executed, name: browser.name, reason: browser.reason },
-        http: httpReport,
-        desktop: browser.desktop,
-        mobile: browser.mobile,
-        checks,
-        scores,
-        overall,
-        shots,
-        limitations: limitationsFor(httpReport, browser, browser.mobile),
-      });
-      await writeFile(path.join(staging, "report.json"), JSON.stringify(report, null, 2));
-      await rename(staging, dir);
-      return report;
-    } finally {
-      busy = false;
-    }
-  };
-  const next = running.then(task, task);
-  running = next.catch(() => undefined);
-  return next;
+    const http = await httpFacts(url);
+    const target = http.finalUrl ?? url;
+    const browser: BrowserAuditResult = http.reachable
+      ? await (deps.browser ?? runBrowserAudit)(target)
+      : { executed: false, name: null, reason: "o site não respondeu na verificação HTTP", desktop: null, mobile: null, shots: {} };
+    const { finalUrl, ...httpReport } = http;
+    const checks = buildChecks(httpReport, browser.desktop, browser.mobile, started);
+    const { scores, overall } = scoreChecks(checks);
+    const id = randomUUID();
+    const dir = path.join(auditsRoot(), id);
+    const staging = `${dir}.tmp`;
+    await mkdir(staging, { recursive: true });
+    const shots = await writeShots(staging, browser.shots);
+    const report: AuditReport = auditReportSchema.parse({
+      id,
+      leadId,
+      url,
+      finalUrl: finalUrl ?? browser.mobile?.finalUrl ?? browser.desktop?.finalUrl ?? null,
+      createdAt: started.toISOString(),
+      durationMs: Math.max(0, now().getTime() - started.getTime()),
+      browser: { executed: browser.executed, name: browser.name, reason: browser.reason },
+      http: httpReport,
+      desktop: browser.desktop,
+      mobile: browser.mobile,
+      checks,
+      scores,
+      overall,
+      shots,
+      limitations: limitationsFor(httpReport, browser, browser.mobile),
+    });
+    await writeFile(path.join(staging, "report.json"), JSON.stringify(report, null, 2));
+    await rename(staging, dir);
+    return report;
+  });
+}
+
+/** Converte as capturas para WebP e grava na pasta do relatório. */
+export async function writeShots(dir: string, raw: Record<string, Buffer>): Promise<AuditReport["shots"]> {
+  const shots: AuditReport["shots"] = [];
+  for (const [name, png] of Object.entries(raw)) {
+    const image = await toWebp(png);
+    // `dir` fica sempre dentro da pasta de dados (audits/ ou comparisons/): não rastrear o projeto inteiro.
+    await writeFile(path.join(/*turbopackIgnore: true*/ dir, `${name}.${image.ext}`), image.data);
+    shots.push({ name: `${name}.${image.ext}`, label: SHOT_LABELS[name] ?? name, width: image.width, height: image.height });
+  }
+  return shots;
 }
 
 export async function readAudit(id: string): Promise<AuditReport> {
