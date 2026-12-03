@@ -1,3 +1,4 @@
+import type { DemoBase } from "./base";
 import { randomUUID } from "node:crypto";
 import { mkdir, rm, readFile, writeFile, rename } from "node:fs/promises";
 import { serialize, deserialize } from "node:v8";
@@ -42,6 +43,8 @@ export interface V6Request {
   adjustments?: string[];
   /** Resumo da versão anterior desta demo, sobre a qual os ajustes foram pedidos. */
   previous?: PreviousVersion | null;
+  /** Modelo da biblioteca usado como ponto de partida de estrutura (Fase 1E). */
+  base?: DemoBase | null;
 }
 export interface V6Progress { phase: (text: string) => void; checkpoint?: () => Promise<void> }
 export interface V6Result { site: SiteRef; message: string; estimatedUsd: number | null; imageEngine: ImageEngine }
@@ -298,7 +301,8 @@ export async function generateV6(jobId: string, request: V6Request, progress: V6
     // ETAPAS 2 a 5 — análise comercial, direção de arte, originalidade e planejamento (revalidados após cada revisão).
     const adjust: Adjustments = request.adjustments?.length ? { requests: request.adjustments, previous: request.previous ?? null } : NO_ADJUSTMENTS;
     if (adjust.requests.length) progress.phase(`Etapa 1: ${adjust.requests.length === 1 ? "1 pedido de ajuste será aplicado" : `${adjust.requests.length} pedidos de ajuste serão aplicados`} nesta versão`);
-    const firstPrompt = briefPrompt(business, contact, request.history, guide, { maxImages }, adjust);
+    const firstPrompt = briefPrompt(business, contact, request.history, guide, { maxImages }, adjust, request.base ?? null);
+    if (request.base) progress.phase(`Etapa 1: estrutura a partir do modelo "${request.base.label}", com identidade nova`);
     let brief = saved.brief;
     if (!brief) {
       progress.phase("Etapas 2–5: análise comercial, direção de arte e planejamento");

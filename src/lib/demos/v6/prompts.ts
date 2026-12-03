@@ -1,3 +1,4 @@
+import { baseSection, type DemoBase } from "./base";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { GENERATOR_BASE_INSTRUCTIONS } from "../generation-prompts";
@@ -97,7 +98,7 @@ export function historyForPrompt(history: V6HistoryItem[], segment: string) {
   };
 }
 
-export function briefPrompt(business: V6Business, contact: { hasPhone: boolean }, history: V6HistoryItem[], guide: V6Guide, options: { maxImages: number }, adjust: Adjustments = NO_ADJUSTMENTS): string {
+export function briefPrompt(business: V6Business, contact: { hasPhone: boolean }, history: V6HistoryItem[], guide: V6Guide, options: { maxImages: number }, adjust: Adjustments = NO_ADJUSTMENTS, base: DemoBase | null = null): string {
   const profile = segmentProfile(business);
   const { sameSegment, recent } = historyForPrompt(history, business.segment);
   return [
@@ -113,6 +114,7 @@ export function briefPrompt(business: V6Business, contact: { hasPhone: boolean }
       : `Planeje o conjunto fotográfico antes de especificar cada imagem: até ${options.maxImages} imagens ilustrativas, cada uma com papel próprio no layout (ex.: hero, seção institucional, seção de contexto/atendimento), assunto, enquadramento e proporção diferentes entre si, e todas usadas por uma seção (\`imageId\`). Use menos só se o design ficar melhor assim e diga por quê em \`rationale.photography\`.`,
     "Preencha todos os campos do schema com decisões concretas e justificativas curtas. Descreva em `signatureMoment` o momento visual de assinatura da página. Explique em `differentiation` o que torna esta demo diferente da mais parecida do histórico. Escreva também a `message` que acompanha o link da demo: ela só é enviada depois que o dono respondeu com interesse ao primeiro contato. Curta e natural, sem link (o aplicativo anexa), dizendo que é uma demonstração não oficial, sem promessas de resultado, terminando com uma pergunta simples.",
     adjust.requests.length ? `${adjustmentsSection(adjust, "brief")}\nEm \`differentiation\`, comece dizendo como cada pedido de ajuste foi atendido no planejamento.` : "",
+    baseSection(base),
   ].filter(Boolean).join("\n\n");
 }
 

@@ -54,3 +54,12 @@ it("falha recuperável fica marcada e o mesmo id retoma do checkpoint; falha def
   expect(again.status).toBe("failed");
   expect(v6.generateV6).toHaveBeenCalledTimes(3);
 });
+
+it("modelo da biblioteca (base) chega ao gerador V6 sem virar ajuste", async () => {
+  v6.generateV6.mockResolvedValue({ site, message: "Olá! Demonstração não oficial.", estimatedUsd: 0.2, imageEngine: "codex" });
+  const base = { kind: "arquetipo" as const, id: "grade", label: "Grade editorial", hero: "grade" as const, sections: [] };
+  const req = { ...request("claude"), base };
+  await startDemoGeneration(req);
+  await settle(req.id);
+  expect(v6.generateV6.mock.calls[0][1]).toMatchObject({ base, adjustments: undefined, previous: undefined });
+});

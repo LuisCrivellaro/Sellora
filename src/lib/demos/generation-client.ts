@@ -10,6 +10,7 @@ import { demoCreativeContent, withoutBusinessFields } from "./creative-review";
 import { approvedConcepts } from "./concepts";
 import { demoDesigns } from "./designs";
 import { prepareDemoForSend } from "./send-preparation-client";
+import { demoBaseSchema, type DemoBase } from "./v6/base";
 
 const queueItemSchema = z.object({
   leadId: z.string(), id: z.uuid(), status: z.enum(["queued", "running", "paused", "cancelled", "completed", "failed"]),
@@ -25,6 +26,8 @@ const queueItemSchema = z.object({
   preparationSiteId: z.uuid().optional(),
   preparationRevision: z.string().optional(),
   preparationStatus: z.enum(["ready", "needs_review", "awaiting_publication"]).optional(),
+  /** Modelo da biblioteca escolhido como ponto de partida (Fase 1E). */
+  base: demoBaseSchema.optional(),
 });
 export type DemoQueueItem = z.infer<typeof queueItemSchema>;
 interface GeneratorState { connection: DemoGenerationStatus | null; items: DemoQueueItem[]; textProvider: DemoTextProvider; imageProvider: DemoImageProvider; pausingIds: string[] }
@@ -115,7 +118,7 @@ async function run(item: DemoQueueItem) {
       item = { ...item, expectedRevision: demoRevision(lead.demo), expectedBusiness: JSON.stringify(business) };
       update(item.id, { expectedRevision: item.expectedRevision, expectedBusiness: item.expectedBusiness });
     }
-    const response = await fetch("/api/demos/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id, business: publicContext, history, textProvider: "claude", imageProvider: "codex", generator: "v6", phone: business.phone ?? "", leadId: item.leadId, adjustments, previous }) });
+    const response = await fetch("/api/demos/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id, business: publicContext, history, textProvider: "claude", imageProvider: "codex", generator: "v6", phone: business.phone ?? "", leadId: item.leadId, adjustments, previous, ...(item.base ? { base: item.base } : {}) }) });
     if (response.status === 429) { await delay(3000); return false; }
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Não foi possível iniciar a geração.");
@@ -201,7 +204,8 @@ async function pump() {
   } finally { pumping = false; }
 }
 
-export function enqueueDemoGeneration(leadIds: string[], options: { start?: boolean; prepareForSend?: boolean } = {}) {
+export function enqueueDemoGeneration(leadIds: string[], options: { start?: boolean; prepareForSend?: boolean; base?: DemoBase } = {}) {
+  const withBase = (item: DemoQueueItem): DemoQueueItem => (options.base ? { ...item, base: options.base } : item);
   initialize();
   if (options.start === false) {
     const valid = new Set(getDb().leads.filter((lead) => lead.stage !== "ganho" && lead.stage !== "perdido" && lead.demo?.status !== "rejected").map((lead) => lead.id));
@@ -209,7 +213,7 @@ export function enqueueDemoGeneration(leadIds: string[], options: { start?: bool
     const additions: DemoQueueItem[] = ids.map((leadId) => {
       const saved = state.items.find((item) => item.leadId === leadId && item.status === "failed" && item.recoverable);
       return saved ? { ...saved, prepareForSend: options.prepareForSend ?? saved.prepareForSend, status: "paused", resumeStatus: "queued", phase: "Etapas salvas; aguardando início manual", error: null }
-        : { leadId, id: crypto.randomUUID(), status: "paused", resumeStatus: "queued", phase: "Aguardando início manual", error: null, expectedRevision: null, textProvider: state.textProvider, imageProvider: state.imageProvider, prepareForSend: options.prepareForSend };
+        : withBase({ leadId, id: crypto.randomUUID(), status: "paused", resumeStatus: "queued", phase: "Aguardando início manual", error: null, expectedRevision: null, textProvider: state.textProvider, imageProvider: state.imageProvider, prepareForSend: options.prepareForSend });
     });
     set({ ...state, items: [...state.items.filter((item) => !ids.includes(item.leadId)), ...additions] });
     return;
@@ -224,7 +228,7 @@ export function enqueueDemoGeneration(leadIds: string[], options: { start?: bool
     // Falha recuperável do V6: o mesmo id retoma do checkpoint no servidor (não refaz briefing, código nem imagem).
     const failed = state.items.find((item) => item.leadId === leadId && item.status === "failed" && item.recoverable);
     return failed ? { ...failed, prepareForSend: options.prepareForSend ?? failed.prepareForSend, status: "queued" as const, phase: "Retomando das etapas salvas", error: null, recoverable: false }
-      : { leadId, id: crypto.randomUUID(), status: "queued", phase: "Na fila de geração", error: null, expectedRevision: null, textProvider: state.textProvider, imageProvider: state.imageProvider, prepareForSend: options.prepareForSend };
+      : withBase({ leadId, id: crypto.randomUUID(), status: "queued", phase: "Na fila de geração", error: null, expectedRevision: null, textProvider: state.textProvider, imageProvider: state.imageProvider, prepareForSend: options.prepareForSend });
   });
   set({ ...state, items: [...pending, ...additions] });
   void pump();

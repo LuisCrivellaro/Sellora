@@ -1,3 +1,4 @@
+import { demoBaseSchema } from "./v6/base";
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -28,6 +29,8 @@ export const generationRequestSchema = z.object({
     headline: z.string().max(200), hero: z.string().max(200), fonts: z.array(z.string().max(40)).max(2),
     palette: z.array(z.string().max(9)).max(6), sections: z.array(z.string().max(40)).max(9), pages: z.array(z.string().max(40)).max(2).optional(),
   }).strict().nullable().optional(),
+  /** Modelo da biblioteca como ponto de partida de estrutura (Fase 1E). Identidade continua nova. */
+  base: demoBaseSchema.nullable().optional(),
 }).strict();
 type GenerationRequest = z.infer<typeof generationRequestSchema>;
 
@@ -193,7 +196,7 @@ async function executeV6(job: DemoGenerationJob, request: GenerationRequest) {
     request = await withSavedHistory(request);
     const history = request.history.filter((item) => item.style).map((item) => ({ segment: item.segment, ...item.style!, texts: item.texts }));
     // V6: Claude escreve texto, design e código; o Codex só gera imagens.
-    const result = await generateV6(job.id, { business: request.business, phone: request.phone, history, textProvider: "claude", imageProvider: request.imageProvider, adjustments: request.adjustments, previous: request.previous }, { phase: (text) => phase(job, text), checkpoint: () => checkpoint(job) });
+    const result = await generateV6(job.id, { business: request.business, phone: request.phone, history, textProvider: "claude", imageProvider: request.imageProvider, adjustments: request.adjustments, previous: request.previous, base: request.base ?? null }, { phase: (text) => phase(job, text), checkpoint: () => checkpoint(job) });
     job.textEstimatedUsd = result.estimatedUsd;
     const ready = result.site.qa.status === "needs_review" ? "Demo pronta, com pendências para revisão" : "Demo pronta para revisão";
     const finished: DemoGenerationJob = { ...job, status: "completed", recoverable: false, phase: ready, finishedAt: new Date().toISOString(), result: { site: result.site, message: result.message, textProvider: "claude", imageProvider: request.imageProvider }, error: null };

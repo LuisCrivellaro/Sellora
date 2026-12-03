@@ -148,6 +148,9 @@ it("guia V6: todas as referências existem, cada etapa recebe só a sua e cada p
   expect(system).not.toContain("Contrato técnico");
   const brief = briefPrompt(business, { hasPhone: false }, [], guide, { maxImages: 1 });
   expect(brief).toContain("exatamente 1 imagem");
+  expect(brief).not.toContain("Base escolhida");
+  const based = briefPrompt(business, { hasPhone: false }, [], guide, { maxImages: 1 }, undefined, { kind: "arquetipo", id: "indice", label: "Índice de serviços", hero: "indice", sections: ["hero", "oferta"] });
+  expect(based).toContain("arquétipo de hero `indice` e esta sequência de funções de seção: hero → oferta");
   expect(codePrompt(business, briefFor(), { hasPhone: false }, guide, [{ id: "hero", path: "assets/hero.webp", width: 1600, height: 2000 }])).toContain('"width":1600');
   for (const profile of ["comida", "beleza", "saude", "academia", "oficina", "pet", "profissional", "comercio", "presenca"]) expect(profileSection(guide.segments, profile)).toContain(`## perfil: ${profile}`);
   expect(segmentProfile(BUSINESSES.clinica)).toBe("saude");
