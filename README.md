@@ -119,6 +119,12 @@ Sem Supabase configurado, os dados ficam **apenas no `localStorage` deste navega
 - Se a demo do lead foi publicada pela Sellora (Coolify), a ficha oferece "Usar a publicação da demo" para preencher endereço e domínio; só use se ela virou o site contratado. Nada é publicado, renovado ou pago por aqui: é registro.
 - Supabase: rode `20261203120000_project_sites.sql` (colunas `projects.site` e `transactions.source_key` e índice único por dono). Dados antigos recebem "sem site" e "sem origem" sozinhos.
 
+## Portfólio (Projetos › Portfólio)
+- Só entra site **no ar**, com endereço público e com a **autorização do cliente registrada**: resposta (Autorizado / Não autorizado / Não pedida), data e como foi obtida (ex.: "WhatsApp em 12/11, print guardado"; a prova fica fora do app). Sem autorização para o nome, o card mostra só segmento e cidade. Cada mudança de resposta fica no histórico do projeto.
+- **Captura:** "Capturar o site" abre o endereço no navegador do motor da auditoria (1A) e guarda a página inicial; na base de demonstração fica desligada (endereços fictícios).
+- **Exportar:** "Baixar index.html" gera uma página única (estilos e capturas embutidos, todo texto do CRM escapado, modo claro e escuro), pronta para subir no Netlify Drop, GitHub Pages ou Cloudflare Pages (gratuitos). O app não publica nada. Exportado da demonstração, o arquivo sai com a faixa "Demonstração" e `noindex`.
+- A autorização mora no site do projeto (`Project.site.portfolio`, jsonb no Supabase): não precisa de migração nova.
+
 ## Provedores de IA (Configurações › Provedores de IA)
 - **Local é o padrão:** textos, design e código das demos saem do Claude Code deste computador (assinatura, sem cobrança por uso). As imagens continuam sempre pelo Codex da conta ChatGPT; a nuvem não gera imagens.
 - **Nuvem opcional e paga por uso:** API da Anthropic (Claude Sonnet 5.5 ou Opus 5.5) pela mesma interface do gerador V6 (`src/lib/ai/`), com saída estruturada validada pelos mesmos schemas. Só liga com a chave em `SELLORA_ANTHROPIC_API_KEY` (no `.env.local` ou no `sellora.env` do app, onde é cifrada; nunca vai ao navegador), teto mensal, teto por geração e a escolha "Nuvem" salva.

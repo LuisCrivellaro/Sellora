@@ -13,6 +13,7 @@
 - Biblioteca de modelos em Leads › Modelos: os 8 arquétipos de primeira tela da V6 e as demos aprovadas, com prévia, segmento, etiquetas, busca e filtros. "Usar como base" leva só a estrutura (hero e sequência de seções) para a próxima geração; a identidade é criada de novo e a verificação de originalidade continua valendo.
 - Provedores de IA em Configurações: o Claude Code local continua padrão; a API da Anthropic pode ser ligada como opção paga por uso, só com chave no servidor, teto mensal, teto por geração e confirmação de cada geração, com custo estimado e gasto real do mês à vista.
 - Sites vendidos na ficha do projeto: domínio, provedor, endereço, status de publicação, renovação e custos (hospedagem, domínio e outros; mensais, anuais ou únicos). Os vencimentos viram despesas a pagar no financeiro com um clique, cada período uma vez só, e a renovação aparece no sino 30 dias antes.
+- Portfólio em Projetos: registre a autorização de cada cliente (data, como foi obtida, nome opcional e texto), capture a página do site no ar e baixe um index.html pronto para hospedagem gratuita com os sites autorizados.
 
 ## 1.7 — 2026-11-16
 
