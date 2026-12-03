@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellOff, ChevronDown, Clock, Download, LogOut, RotateCcw, Search, Settings, X } from "lucide-react";
+import { Bell, BellOff, ChevronDown, Clock, Download, LockKeyhole, LogOut, RotateCcw, Search, Settings, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -18,6 +18,7 @@ import { buildNotices } from "@/lib/followups/notices";
 import { noticesMuted } from "@/lib/followups/rules";
 import { nextActions } from "@/lib/metrics/home";
 import { cn } from "@/lib/utils";
+import { useAppLock } from "./app-lock";
 
 const circleBtn =
   "grid size-10 place-items-center rounded-full text-ink-soft transition-colors duration-150 hover:bg-white/[0.06] hover:text-ink";
@@ -132,6 +133,7 @@ export function UserMenu() {
   const { notify } = useToast();
   const [confirmReset, setConfirmReset] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const lock = useAppLock();
   const remote = mode === "supabase";
   const name = db?.settings.profile.name ?? "Administrador";
   const role = db?.settings.profile.role || "Administrador";
@@ -188,6 +190,7 @@ export function UserMenu() {
           { heading },
           { label: "Perfil e preferências", icon: <Settings />, onSelect: () => router.push("/configuracoes") },
           { label: "Exportar dados (JSON)", icon: <Download />, onSelect: download },
+          ...(lock.enabled ? [{ label: "Bloquear agora", icon: <LockKeyhole />, onSelect: () => void lock.lockNow() }] : []),
           "separator",
           remote
             ? { label: leaving ? "Saindo…" : "Sair", icon: <LogOut />, onSelect: () => void leave() }

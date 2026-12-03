@@ -16,6 +16,7 @@ import { findActiveItem, NAV_SECTIONS } from "./nav-config";
 import { Sidebar, SidebarTrigger } from "./sidebar";
 import { SyncStatus } from "./sync-status";
 import { AutoBackup, RecoveryBanner } from "./data-safety";
+import { AppLockGate } from "./app-lock";
 import { APP_LABEL } from "@/lib/version";
 import { ProspectJobProvider } from "@/components/prospecting/use-prospect-job";
 
@@ -48,7 +49,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       </TooltipProvider>
     );
   }
-  return <PanelShell>{children}</PanelShell>;
+  return (
+    <AppLockGate>
+      <PanelShell>{children}</PanelShell>
+    </AppLockGate>
+  );
 }
 
 function PanelShell({ children }: { children: ReactNode }) {
