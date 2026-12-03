@@ -1,6 +1,7 @@
 import { activityTypeMeta, CONTACT_ACTIVITY_TYPES, leadStageMeta, OPEN_STAGES } from "../constants";
 import { DAY, formatShort, startOfDay } from "../dates";
 import { projectDeadline } from "../metrics/projects";
+import { daysToRenewal, formatCalendarDate } from "../sites/costs";
 import type { Activity, CadenceStage, Database, FollowUpRules, Lead, NoticeKind } from "../types";
 import { CADENCE_STAGES, noticesMuted } from "./rules";
 
@@ -35,6 +36,8 @@ export interface GenerationFailure {
 }
 
 const TOUCH_TOLERANCE_MS = 10 * 60_000;
+/** Antecedência do aviso de renovação de site. */
+export const SITE_RENEWAL_NOTICE_DAYS = 30;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const daysAgo = (iso: string, today: number) => Math.round((today - startOfDay(iso).getTime()) / DAY);
 
@@ -199,6 +202,25 @@ export function buildNotices(
         href: `/projetos?id=${encodeURIComponent(p.id)}`,
         urgent: true,
         since: p.dueDate,
+        leadId: null,
+      });
+    }
+  }
+
+  // Renovação do site no ar (Fase 2A): avisa 30 dias antes; urgente a 7 dias ou vencida. Nova data = novo aviso.
+  if (rules.kinds.site_renewal) {
+    for (const p of db.projects) {
+      const days = daysToRenewal(p.site ?? null, now);
+      if (days === null || days > SITE_RENEWAL_NOTICE_DAYS || !p.site?.renewsOn) continue;
+      const when = formatCalendarDate(p.site.renewsOn);
+      out.push({
+        key: `site:${p.id}:${p.site.renewsOn}`,
+        kind: "site_renewal",
+        title: `Renovação do site: ${p.site.domain || p.title}`,
+        detail: days < 0 ? `Venceu há ${plural(-days, "dia", "dias")} (${when}). Depois de renovar, atualize a data no projeto.` : days === 0 ? `Renova hoje (${when}).` : `Renova em ${plural(days, "dia", "dias")} (${when}).`,
+        href: `/projetos?id=${encodeURIComponent(p.id)}`,
+        urgent: days <= 7,
+        since: new Date(Number(p.site.renewsOn.slice(0, 4)), Number(p.site.renewsOn.slice(5, 7)) - 1, Number(p.site.renewsOn.slice(8, 10)), 12).toISOString(),
         leadId: null,
       });
     }

@@ -17,6 +17,7 @@ import { projectDeadline, projectProgress, projectStatus } from "@/lib/metrics/p
 import type { Project, ProjectStage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Money } from "@/components/ui/money";
+import { ProjectSiteSection } from "@/components/projects/project-site";
 import { dashboardProgressColor, dashboardProjectStageColors, dashboardProjectStatusColors } from "@/lib/visualization";
 
 export function ProjectDetail({ project, open, onOpenChange, onEdit }: { project: Project | null; open: boolean; onOpenChange: (o: boolean) => void; onEdit: (p: Project) => void }) {
@@ -120,6 +121,8 @@ export function ProjectDetail({ project, open, onOpenChange, onEdit }: { project
             </div>
           ))}
         </dl>
+
+        <ProjectSiteSection key={project.id} project={project} />
 
         <section>
           <p className="mb-2 text-[13.5px] font-semibold text-ink">Checklist de tarefas</p>

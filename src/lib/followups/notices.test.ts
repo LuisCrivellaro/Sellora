@@ -37,6 +37,25 @@ describe("toques na etapa", () => {
   });
 });
 
+describe("renovação de site", () => {
+  const project = (renewsOn: string | null, status: "publicado" | "encerrado" = "publicado") => ({
+    id: "p1", clientId: "c", proposalId: null, title: "Site Padaria", siteType: "landing", stage: "entrega", startDate: iso(90), dueDate: iso(60), contractValue: 990, tasks: [],
+    previewUrl: "", publishedUrl: "https://padaria.com.br", publishedAt: iso(60), deliveredAt: iso(60), contractCancelledAt: null, notes: "", createdAt: iso(90), updatedAt: iso(60),
+    site: { domain: "padaria.com.br", provider: "", status, renewsOn, notes: "", costs: [], updatedAt: iso(60) },
+  }) as Project;
+
+  it("avisa 30 dias antes, fica urgente a 7 dias ou vencida, e respeita o liga/desliga", () => {
+    expect(buildNotices(db({ projects: [project("2027-01-03")] }), rules(), NOW)).toEqual([]);
+    const soon = buildNotices(db({ projects: [project("2027-01-02")] }), rules(), NOW);
+    expect(soon).toMatchObject([{ kind: "site_renewal", key: "site:p1:2027-01-02", title: "Renovação do site: padaria.com.br", detail: "Renova em 30 dias (02/01/2027).", urgent: false, href: "/projetos?id=p1" }]);
+    expect(buildNotices(db({ projects: [project("2026-12-10")] }), rules(), NOW)[0].urgent).toBe(true);
+    expect(buildNotices(db({ projects: [project("2026-12-01")] }), rules(), NOW)[0].detail).toBe("Venceu há 2 dias (01/12/2026). Depois de renovar, atualize a data no projeto.");
+    expect(buildNotices(db({ projects: [project("2026-12-10", "encerrado"), project(null)] }), rules(), NOW)).toEqual([]);
+    const off = rules({ kinds: { ...DEFAULT_FOLLOW_UP_RULES.kinds, site_renewal: false } });
+    expect(buildNotices(db({ projects: [project("2026-12-10")] }), off, NOW)).toEqual([]);
+  });
+});
+
 describe("avisos", () => {
   it("cadência por etapa, intervalo mínimo e limite de toques", () => {
     const leads = [

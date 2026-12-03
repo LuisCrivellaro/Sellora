@@ -128,7 +128,7 @@ function followUpRulesSchema() {
       minIntervalDays: int(RULE_LIMITS.minInterval).default(d.minIntervalDays),
       proposalNoReplyDays: int(RULE_LIMITS.proposalNoReply).default(d.proposalNoReplyDays),
       kinds: z
-        .object({ next_action: on(true), activity_due: on(true), lead_follow_up: on(true), proposal_no_reply: on(true), project_late: on(true), generation_failed: on(true) })
+        .object({ next_action: on(true), activity_due: on(true), lead_follow_up: on(true), proposal_no_reply: on(true), project_late: on(true), site_renewal: on(true), generation_failed: on(true) })
         .default(d.kinds),
     })
     .default(d);

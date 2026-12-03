@@ -248,7 +248,7 @@ export type MotionPreference = "system" | "full" | "reduced";
 export type Density = "confortavel" | "compacta";
 
 /** Origem de um aviso (Fase 1D). */
-export type NoticeKind = "next_action" | "activity_due" | "lead_follow_up" | "proposal_no_reply" | "project_late" | "generation_failed";
+export type NoticeKind = "next_action" | "activity_due" | "lead_follow_up" | "proposal_no_reply" | "project_late" | "site_renewal" | "generation_failed";
 /** Etapas em que já houve contato e cabe cadência de follow-up. */
 export type CadenceStage = "contatado" | "respondeu" | "diagnostico" | "proposta" | "negociacao";
 

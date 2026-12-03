@@ -3,7 +3,7 @@ import type { CadenceStage, FollowUpRules, NoticeKind } from "../types";
 /** Regras de follow-up e avisos (Fase 1D): padrões, limites e normalização de dados gravados antes delas. */
 
 export const CADENCE_STAGES: CadenceStage[] = ["contatado", "respondeu", "diagnostico", "proposta", "negociacao"];
-export const NOTICE_KINDS: NoticeKind[] = ["next_action", "activity_due", "lead_follow_up", "proposal_no_reply", "project_late", "generation_failed"];
+export const NOTICE_KINDS: NoticeKind[] = ["next_action", "activity_due", "lead_follow_up", "proposal_no_reply", "project_late", "site_renewal", "generation_failed"];
 
 export const noticeKindMeta: Record<NoticeKind, { label: string; hint: string }> = {
   next_action: { label: "Próxima ação do lead", hint: "Data da próxima ação chegou ou passou." },
@@ -11,6 +11,7 @@ export const noticeKindMeta: Record<NoticeKind, { label: string; hint: string }>
   lead_follow_up: { label: "Cadência de follow-up", hint: "Lead sem novo contato no intervalo da etapa; avisa também ao atingir o máximo de toques." },
   proposal_no_reply: { label: "Proposta sem resposta", hint: "Enviada há mais dias que o limite, sem decisão." },
   project_late: { label: "Projeto atrasado", hint: "Prazo de entrega vencido e projeto não concluído." },
+  site_renewal: { label: "Renovação de site", hint: "Domínio ou plano de um site no ar renova em até 30 dias (ou já venceu)." },
   generation_failed: { label: "Falha na geração de demo", hint: "Geração que parou com erro neste aparelho." },
 };
 
@@ -21,7 +22,7 @@ export const DEFAULT_FOLLOW_UP_RULES: FollowUpRules = {
   maxTouches: 3,
   minIntervalDays: 2,
   proposalNoReplyDays: 5,
-  kinds: { next_action: true, activity_due: true, lead_follow_up: true, proposal_no_reply: true, project_late: true, generation_failed: true },
+  kinds: { next_action: true, activity_due: true, lead_follow_up: true, proposal_no_reply: true, project_late: true, site_renewal: true, generation_failed: true },
 };
 
 export const RULE_LIMITS = { cadence: [1, 60], maxTouches: [1, 10], minInterval: [1, 30], proposalNoReply: [1, 60] } as const;
