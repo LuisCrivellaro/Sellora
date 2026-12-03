@@ -17,6 +17,7 @@
 - Rentabilidade no Financeiro: receita, custos, lucro e margem realizados, previstos e estimados (com o saldo dos contratos e os custos de site ainda não lançados), por projeto, cliente e mês, em cinco períodos.
 - Backups: escolha quantos automáticos manter, veja o espaço ocupado e livre no disco (com aviso), filtre por tipo, baixe o CRM de um backup e saiba quando há pastas de backup interrompidas.
 - Registros técnicos locais (14 dias, sem segredos nem dados do CRM) para entender falhas de backup, auditoria, prospecção, publicação e Supabase.
+- Saúde do sistema em Configurações: pastas, espaço em disco, backup atrasado, Claude Code, Codex, navegador, internet, gerações interrompidas e erros recentes, cada um com o que fazer, e os registros recentes na mesma tela.
 
 ## 1.7 — 2026-11-16
 
