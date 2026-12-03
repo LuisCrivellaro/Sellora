@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { CashFlowChart, type FlowMode } from "@/components/finance/cash-flow-chart";
 import { FinCard, FinLabel, GrowBar, MiniBars, PillGroup, RingIndicator } from "@/components/finance/fin-ui";
+import { ProfitabilityCard } from "@/components/finance/profitability-card";
 import { CancelContractForm, EditTransactionForm, OpeningBalanceForm, PaymentForm, ReversePaymentForm, TransactionForm } from "@/components/finance/finance-forms";
 import { useUrlParams } from "@/components/shared/use-url-state";
 import { StatusBadge } from "@/components/ui/badge";
@@ -404,6 +405,9 @@ export function FinanceView() {
           )}
         </FinCard>
       </div>
+
+      {/* E — rentabilidade: realizado × previsto × estimado */}
+      <ProfitabilityCard db={db} index={8} onOpenProject={(id) => setParams({ projeto: id })} />
 
       {/* Escolher recebível para registrar pagamento */}
       <Modal open={picker} onOpenChange={setPicker} title="Registrar recebimento" description="Escolha a parcela em aberto. Valores menores que o saldo ficam como pagamento parcial.">
