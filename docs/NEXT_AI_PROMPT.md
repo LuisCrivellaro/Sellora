@@ -4,33 +4,45 @@ Copie tudo abaixo para a próxima sessão.
 
 ---
 
-Você está assumindo o projeto **Sellora** já em andamento. **Não comece do zero e não refaça o que está concluído.** Você tem autorização para implementar, testar, fazer commit e push **somente** na branch `feat/cloud-3d` (sem merge na `main`, sem force push, sem deploy, sem serviços pagos, sem enviar mensagens a leads).
+Você está assumindo o projeto **Sellora** já em andamento: uma central desktop (Electron + Next.js local) de prospecção, auditoria de sites, geração de demos, CRM, propostas, projetos e financeiro, para uma operação solo que vende sites a estabelecimentos locais. **Não comece do zero, não reconstrua e não refaça o que está concluído.** Preserve arquitetura, identidade visual, dados e funcionalidades existentes.
+
+Autorizações: implementar, testar, commit e push **somente** na branch `feat/cloud-3d`, trabalhando de forma contínua e autônoma, sem pedir aprovação a cada passo. Proibido sem autorização explícita: merge ou push no `main`, force push, deploy ou publicação definitiva, contratar serviços ou APIs pagas, consumir serviço pago, enviar mensagens a leads, excluir dados permanentemente.
 
 ## 1. Recuperar o estado real
-- Repositório: https://github.com/LuisCrivellaro/Sellora — branch `feat/cloud-3d`. Os hashes citados aqui são referência; use o commit mais recente do remoto.
-- Se o projeto já existe (ex.: `C:\Projetos\Sellora`), não clone de novo: `git status`, `git remote -v`, `git branch --show-current`, `git fetch origin`, `git pull --ff-only origin feat/cloud-3d` (preserve alterações locais; nunca `reset --hard`/`clean -fd`). Senão: `git clone --branch feat/cloud-3d https://github.com/LuisCrivellaro/Sellora.git`.
-- Leia: `CLAUDE.md`, `docs/AI_HANDOFF.md` (seção "Missões" e "Próxima ação exata"), `docs/CLAW3D_INTEGRATION.md`, `docs/SKILLS_SETUP.md`, `docs/DECISIONS.md` (últimas entradas), `README.md` (seções V6, Cloud 3D, imagens).
-- Rode `npm ci`, `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`. Em 2026-11-12 tudo passava (≈208 testes, 1 live pulado).
+- Repositório: https://github.com/LuisCrivellaro/Sellora, branch `feat/cloud-3d`. Use o commit mais recente do remoto; hashes em documentos são referência.
+- Com o projeto já clonado: `git status`, `git branch --show-current`, `git fetch origin`, `git pull --ff-only origin feat/cloud-3d` (preserve alterações locais; nunca `reset --hard`/`clean -fd`). Senão: `git clone --branch feat/cloud-3d https://github.com/LuisCrivellaro/Sellora.git`.
+- Leia: `CLAUDE.md`, `docs/AI_HANDOFF.md` (seção "Plano de evolução" no topo), `docs/DECISIONS.md` (entradas de 2026-12-03), `README.md` (seções Auditoria de sites e Backups e recuperação).
+- Rode `npm ci`, `npm run doctor`, `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`. Em 2026-12-03 tudo passava (≈409 testes; os "live" ficam pulados).
 
-## 2. Onde as missões estão
-1. **Gerador V6** (concluído com pendências): demos reais de barbearia, restaurante e clínica geradas (artefatos só locais em `.sellora-data/`). Corrigidos telefone inválido e hero repetido (arquétipos no guia `.agents/skills/demo-generator-v6/references/guia-de-criacao.md` + `recentHeroIssue` em `src/lib/demos/v6/generator.ts`). Pendentes: validar a rotação de hero com **uma** geração real nova; conferir **Leads → Demos → Revisar → Prévia | Código** com um lead fictício rotulado "Demonstração"; testar geração V6 dentro do `.exe`.
-2. **Cloud 3D / Claw3D** (funcional em dev): `integrations/claw3d/` (setup com commit fixado `51337f7`, adaptador de gateway, launcher). Rodar: `node integrations/claw3d/setup.mjs` (uma vez), `npm run dev -- --port 3100`, `node integrations/claw3d/launcher.mjs`, abrir `/dashboard/cloud-3d`. Pendentes: testar no `.exe` (Electron chama `startOffice` em `desktop/main.mjs` se houver Claw3D em `SELLORA_CLAW3D_DIR` ou `%APPDATA%/sellora/claw3d/app`), medir CPU/memória, decidir como preparar o Claw3D para o app empacotado (com aprovação do administrador). Limitações conhecidas no doc.
-3. **Remover Gemini/Imagen** (concluída): imagens só pelo Codex, fallback SVG gratuito; "gemini" aceito só na leitura de registros antigos.
+## 2. Plano (prompt mestre do proprietário, resumido)
+Pilares: encontrar oportunidades → produzir soluções (demos) → converter (CRM, contato, follow-up, venda, projeto, publicação). Desktop local, usuário único, prioridade é vender mais, só soluções gratuitas ou de baixo custo, nenhuma integração simulada, diferenciar dado real × estimativa × hipótese, toda ação externa com aprovação humana.
 
-Siga a "Próxima ação exata" de `docs/AI_HANDOFF.md`.
+- **Fase 0 — concluída** (commit `6d52eac`): CRM local ilegível nunca é sobrescrito; backups com SHA-256, verificação e restauração; tokens do `sellora.env` cifrados com safeStorage; descoberta de CLIs no macOS; `npm run doctor`.
+- **Fase 1 — vendas (em andamento):**
+  - **1A Auditoria de sites — concluída** (`src/lib/audit/`, `/api/audits`, `src/components/audit/site-audit-panel.tsx` na ficha do lead).
+  - **1B Comparação antes/depois — PRÓXIMA.** Rodar o mesmo motor (`runBrowserAudit`) sobre a demo V6 do lead (arquivos em `<dados>/sites/<id>/files`, servidos em `/sites/<id>/`; o filtro de rede bloqueia localhost, então use `file://` como no QA V6 ou libere só a origem da demo) e mostrar lado a lado capturas de computador/celular e métricas medidas da mesma forma. Comparar só o que foi medido igual; rotular a demo como conceito. Lugar: revisão da demo (`src/components/demos/demo-review.tsx`) e/ou painel de auditoria.
+  - **1C Inteligência comercial:** "fila do dia" com ranking explicável (score da prospecção + nota da auditoria + etapa + dias sem contato + demo pronta/aprovada), leads parados, segmentos com conversão real só com amostra mínima (mostrar n). Nada de previsão inventada.
+  - **1D Follow-ups e notificações:** regras configuráveis em Configurações (cadência por etapa, máximo de toques, intervalo mínimo, silenciar), sem duplicar avisos, a partir de `lead.nextActionAt`, `lastContactAt`, atividades `dueAt`, propostas enviadas sem resposta, projetos atrasados, falhas de geração. Nunca enviar mensagem automaticamente.
+  - **1E Biblioteca de modelos:** catálogo dos arquétipos/direções da V6 e das demos aprovadas, com prévia, segmento, tags, busca e filtros, e "usar como base" no gerador sem virar template genérico.
+  - **1F Camada de provedores e geração em nuvem:** interface única (ver `docs/AI_PROVIDERS_AUDIT.md`), local como padrão; nuvem desligada até haver chave, teto de gasto e confirmação por geração; custo estimado exibido; preferência persistida.
+- **Fase 2 — operação:** sites vendidos com domínio, provedor, URL, status de publicação, renovação e custos (lançados no financeiro sem duplicar); publicação reaproveitando `src/lib/publishing`; portfólio com consentimento do cliente e exportação estática para hospedagem gratuita; relatórios de rentabilidade (real × previsto × estimado; receita, custos, margem e lucro por cliente, projeto e período).
+- **Fase 3 — confiabilidade:** tela de backups completa (já existe a base), logs estruturados sem segredos, painel de saúde (servidor, dados, CLIs, navegador, jobs, espaço em disco), testes de falha (sem internet, Overpass fora, CLI ausente, app fechado no meio de um job, armazenamento cheio, sessão expirada), E2E com Playwright (já é devDependency), revisão do Electron e bloqueio local opcional do app.
 
-## 3. Regras de custo
-- Uma demo V6 custou ≈6% da janela de 5 h do Claude Pro em 2026-11-12 (antes se observou 16%; meça). Gere o mínimo necessário; reutilize os sites existentes para QA.
-- Não edite `next.config.ts`/`tsconfig.json` durante uma geração: o dev server reinicia e o job é interrompido.
-- Testes do Claw3D sem gastar cota: bridge instrumentado (servidor SSE local no formato de `/api/agents/events`) + `SELLORA_BRIDGE_URL` no launcher + Edge headless via CDP. O painel de navegador embutido do app Claude, quando oculto, limita timers; prefira headless.
+Para cada entrega: objetivo, arquivos, riscos, critérios de aceite, implementação, testes reais, correções, documentação (README, DECISIONS, CHANGELOG em "## Próxima atualização", AI_HANDOFF). Commits pequenos na `feat/cloud-3d`, com push a cada entrega concluída.
+
+## 3. Ambiente e cuidados
+- macOS do proprietário: Node em `~/.local/node` (PATH no `~/.zshrc`). O app Claude não lê `~/.zshrc`; sem a linha também no `~/.zprofile`, a prévia `sellora-dev` não acha o npm. Para testar no navegador do app, uma entrada temporária no `.claude/launch.json` com `/bin/zsh -ic "SELLORA_DATA_DIR=/tmp/sellora-qa/dados SELLORA_BACKUP_DIR=/tmp/sellora-qa/backups npm run dev -- --port 3104"` funciona; **nunca commite essa entrada** e remova ao terminar.
+- Windows: app empacotado (`npm run desktop:build`, `npm run release -- --id <id>` avança a versão e só roda no Windows). A versão ainda é 1.7; o CHANGELOG acumula a próxima.
+- Geração de demos gasta cota das assinaturas Claude/ChatGPT: gere o mínimo e reutilize fixtures. Auditorias reais: use sites públicos (ex.: wikipedia.org), não dados pessoais.
+- Não edite `next.config.ts`/`tsconfig.json` durante uma geração. Depois de `npm run build` com o dev server aberto, reinicie o dev server se a página ficar em "Carregando…".
 
 ## 4. Regra dos 90% (obrigatória)
-Monitore os limites da assinatura Claude com a ferramenta oficial (ex.: `get_usage` no app Claude; se não houver medidor confiável, não invente percentuais e faça checkpoints frequentes). Ao atingir **90%** de qualquer limite aplicável (janela de 5 h, semanal):
+Consulte o consumo com a ferramenta oficial (`get_usage` no app Claude); sem medidor, faça checkpoints frequentes. Ao atingir **90%** de qualquer limite (janela de 5 h ou semanal):
 1. Pare de iniciar tarefas novas.
-2. `git status`, `git diff --check`; commit descritivo (sem `.env`, dados de leads, `.sellora-data/`, `.claw3d/`, `test-results/`, `release/`).
-3. `git push origin feat/cloud-3d` (sem force) e confirme que o remoto tem o commit.
-4. Atualize `docs/AI_HANDOFF.md` (missão e etapa atuais, concluído, parcial, pendente, arquivos, skills, integrações, dependências, testes, problemas, decisões, branch, último commit, próxima ação exata, comandos).
-5. Atualize este `docs/NEXT_AI_PROMPT.md` com um prompt completo e autossuficiente, incluindo **esta mesma regra dos 90%**; faça commit e push de novo.
-6. Entregue o prompt completo na resposta final, com branch, último commit, status do push, missão atual, próxima tarefa, testes e pendências.
+2. `git status`, `git diff --check`; commit descritivo (sem `.env`, dados de leads, `.sellora-data/`, `.sellora-backups/`, `.claw3d/`, `test-results/`, `release/`, nem a entrada temporária do `.claude/launch.json`).
+3. `git push origin feat/cloud-3d` (sem force) e confirme com `git ls-remote origin refs/heads/feat/cloud-3d`. Se o push falhar por falta de credencial, peça ao proprietário para rodar o push no terminal dele.
+4. Atualize `docs/AI_HANDOFF.md` (fase e entrega atuais, concluído, parcial, pendente, arquivos, testes, decisões, último commit, próxima ação exata).
+5. Atualize este `docs/NEXT_AI_PROMPT.md`, autossuficiente e com esta mesma regra; commit e push de novo.
+6. Entregue o prompt completo na resposta final.
 
 Entre 80% e 85%, faça um checkpoint preventivo e não comece tarefas que impeçam um encerramento seguro.

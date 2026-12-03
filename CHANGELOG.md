@@ -6,6 +6,7 @@
 - Backups em Configurações: automático (6 h, diário, semanal ou desligado), manual e de segurança antes de restaurar, restaurar a demonstração ou começar do zero. Cada backup leva o CRM, o histórico do navegador e os arquivos das demos, com SHA-256 por arquivo, verificação de integridade e restauração confirmada que nunca sobrescreve arquivos de demos existentes.
 - Tokens do `sellora.env` (Coolify, GitHub) passam a ser cifrados no próprio arquivo com a proteção do sistema (DPAPI no Windows, Keychain no macOS).
 - Claude Code do app Claude encontrado também no macOS; Codex e navegador do QA procurados nas instalações comuns. Novo `npm run doctor` mostra o que falta no computador e como resolver.
+- Auditoria de site na ficha do lead: Chrome/Edge real mede velocidade no celular (4G e CPU simulados: LCP, CLS, TTFB, peso), responsividade, SEO básico, contato e conversão e problemas técnicos, com nota por categoria, recomendações, capturas de computador e celular e "fatos verificados para a abordagem" prontos para copiar. Aparência não recebe nota automática; limitações sempre explícitas. Pedidos da página para a rede interna são bloqueados.
 
 ## 1.7 — 2026-11-16
 

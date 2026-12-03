@@ -34,7 +34,7 @@ export async function findBrowser(): Promise<string | null> {
 }
 
 type Listener = (params: Record<string, unknown>, sessionId?: string) => void;
-class Cdp {
+export class Cdp {
   private sequence = 0;
   private pending = new Map<number, { resolve: (value: Record<string, unknown>) => void; reject: (error: Error) => void }>();
   private listeners = new Map<string, Set<Listener>>();
@@ -100,7 +100,7 @@ export function endpointFromActivePort(content: string): string | null {
   return /^\d+$/.test(port ?? "") && browserPath?.startsWith("/devtools/browser/") ? `ws://127.0.0.1:${port}${browserPath}` : null;
 }
 
-function launch(browser: string, profile: string): Promise<{ child: ChildProcess; endpoint: string }> {
+export function launch(browser: string, profile: string): Promise<{ child: ChildProcess; endpoint: string }> {
   return new Promise((resolve, reject) => {
     const child = spawn(browser, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check",
       "--disable-extensions", "--disable-sync", "--disable-background-networking", "--disable-component-update", "--hide-scrollbars", "--mute-audio",
