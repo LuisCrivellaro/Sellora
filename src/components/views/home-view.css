@@ -21,6 +21,7 @@
 .home-overview .home-kpi-comparison, .home-overview .home-kpi-note { color: var(--ink-faint); font-size: 10.5px; line-height: 1.5; }
 .home-overview .home-kpi-comparison { margin-top: 6px; }
 .home-overview .home-kpi-note { margin-top: auto; padding-top: 3px; }
+.home-overview .home-queue { margin-bottom: 14px; }
 .home-overview .home-analytics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
 .home-overview .home-chart-period { display: inline-flex; align-items: center; min-height: 26px; border: 1px solid var(--seam-strong); border-radius: 7px; padding: 0 8px; color: var(--ink-soft); background: var(--facade-raised); font-size: 11px; }
 .home-overview .home-chart-legend { display: flex; flex-wrap: wrap; column-gap: 18px; row-gap: 5px; margin-bottom: 13px; }

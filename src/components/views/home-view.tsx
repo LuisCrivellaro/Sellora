@@ -6,6 +6,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { NeonLineChart } from "@/components/charts/neon-line-chart";
 import { RadarChart } from "@/components/charts/radar";
 import { SegmentedBar } from "@/components/charts/segmented-bar";
+import { DailyQueuePanel } from "@/components/home/daily-queue-panel";
 import { HomeKpi } from "@/components/home/kpi-card";
 import { RecentCommercialActivities } from "@/components/home/recent-activities";
 import { SourceIcon } from "@/components/shared/source-icon";
@@ -73,6 +74,10 @@ export function HomeView() {
         <HomeKpi title="Contatos realizados" metric={metrics.contacts} icon={MessageCircle} href="/leads" note="Atividades de contato concluídas" index={1} />
         <HomeKpi title="Propostas enviadas" metric={metrics.proposals} icon={FileText} href="/propostas" note="Envios registrados no período" index={2} />
         <HomeKpi title="Vendas fechadas" metric={metrics.sales} icon={Handshake} href="/clientes" note={overview.conversion === null ? "Conversão acumulada sem base" : `${formatPercent(overview.conversion, 1)} de conversão acumulada`} info={overview.undatedWon ? `${overview.undatedWon} ganho(s) sem data de fechamento registrada ficam fora da contagem por período. Não usamos a data de edição do lead como fechamento.` : "Ganhos no período, pelo histórico de etapa ou pela aprovação da proposta. Cada lead é contado uma vez."} index={3} />
+      </div>
+
+      <div className="home-queue">
+        <DailyQueuePanel db={db} />
       </div>
 
       <section className="facade home-indicators" aria-label="Indicadores da operação">

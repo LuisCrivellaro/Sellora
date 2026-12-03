@@ -8,6 +8,7 @@
 - Claude Code do app Claude encontrado também no macOS; Codex e navegador do QA procurados nas instalações comuns. Novo `npm run doctor` mostra o que falta no computador e como resolver.
 - Auditoria de site na ficha do lead: Chrome/Edge real mede velocidade no celular (4G e CPU simulados: LCP, CLS, TTFB, peso), responsividade, SEO básico, contato e conversão e problemas técnicos, com nota por categoria, recomendações, capturas de computador e celular e "fatos verificados para a abordagem" prontos para copiar. Aparência não recebe nota automática; limitações sempre explícitas. Pedidos da página para a rede interna são bloqueados.
 - Antes e depois: na ficha do lead e na revisão da demo, a demo V6 é medida pelo mesmo motor da auditoria e comparada com o site atual (notas nos itens medidos igual, categorias, capturas lado a lado, itens que mudaram e fatos medidos para copiar). O que depende da hospedagem ou do noindex da demo fica fora da comparação, com o motivo; a demo é sempre rotulada como conceito. A auditoria da ficha se atualiza sozinha quando a comparação mede o site atual.
+- Fila do dia na Home: os leads em aberto em ordem de prioridade, cada um com os pontos explicados (score da Prospecção IA, nota da auditoria do site, etapa, dias sem contato, demo pronta ou aprovada, próxima ação vencida) e o próximo passo sugerido. Ao lado, os leads parados há 14 dias ou mais e a conversão por segmento, que só mostra a taxa com 5 ou mais leads decididos e sempre informa o tamanho da amostra.
 
 ## 1.7 — 2026-11-16
 

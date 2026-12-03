@@ -15,6 +15,8 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const listLeadAudits = (leadId: string) => call<{ audits: AuditSummary[]; running: boolean }>(`/api/audits?leadId=${encodeURIComponent(leadId)}`);
+/** Todas as auditorias, mais recentes primeiro (fila do dia). */
+export const listAllAudits = () => call<{ audits: AuditSummary[]; running: boolean }>("/api/audits");
 export const getAudit = (id: string) => call<{ report: AuditReport }>(`/api/audits/${encodeURIComponent(id)}`).then((r) => r.report);
 export const startAudit = (url: string, leadId: string) =>
   call<{ report: AuditReport }>("/api/audits", { method: "POST", body: JSON.stringify({ url, leadId }) }).then((r) => r.report);
