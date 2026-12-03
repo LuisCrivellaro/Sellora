@@ -125,6 +125,15 @@ Sem Supabase configurado, os dados ficam **apenas no `localStorage` deste navega
 - **Exportar:** "Baixar index.html" gera uma página única (estilos e capturas embutidos, todo texto do CRM escapado, modo claro e escuro), pronta para subir no Netlify Drop, GitHub Pages ou Cloudflare Pages (gratuitos). O app não publica nada. Exportado da demonstração, o arquivo sai com a faixa "Demonstração" e `noindex`.
 - A autorização mora no site do projeto (`Project.site.portfolio`, jsonb no Supabase): não precisa de migração nova.
 
+## Rentabilidade (Financeiro › Rentabilidade)
+- Receita, custos, lucro e margem em três bases, lado a lado:
+  - **Realizado:** dinheiro que entrou e saiu (pagamentos registrados, pela data do pagamento; vale também para lançamento cancelado depois, como no fluxo de caixa).
+  - **Previsto:** tudo o que está lançado e não cancelado, pelo valor e vencimento.
+  - **Estimado:** o previsto mais o que ainda não foi lançado: o saldo de cada contrato (valor contratado − receitas lançadas no projeto), esperado no prazo do projeto ou hoje se o prazo passou, e os vencimentos programados dos custos de site que ainda não viraram despesa (em "Tudo", projetados até 12 meses à frente).
+- Períodos: este mês, este ano, ano passado, próximos 12 meses e tudo. Detalhamento por projeto, cliente ou mês, na base escolhida; o nome do projeto abre o financeiro dele.
+- Despesas sem projeto (ferramentas, marketing…) entram no total e na linha "Sem projeto", sem rateio entre projetos. Margem só aparece quando há receita. Recebimentos lançados sem projeto não abatem o saldo de nenhum contrato.
+- Só leitura: os números vêm do financeiro e do cadastro dos projetos; não há migração nova.
+
 ## Provedores de IA (Configurações › Provedores de IA)
 - **Local é o padrão:** textos, design e código das demos saem do Claude Code deste computador (assinatura, sem cobrança por uso). As imagens continuam sempre pelo Codex da conta ChatGPT; a nuvem não gera imagens.
 - **Nuvem opcional e paga por uso:** API da Anthropic (Claude Sonnet 5.5 ou Opus 5.5) pela mesma interface do gerador V6 (`src/lib/ai/`), com saída estruturada validada pelos mesmos schemas. Só liga com a chave em `SELLORA_ANTHROPIC_API_KEY` (no `.env.local` ou no `sellora.env` do app, onde é cifrada; nunca vai ao navegador), teto mensal, teto por geração e a escolha "Nuvem" salva.
