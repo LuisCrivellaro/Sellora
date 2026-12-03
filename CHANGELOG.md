@@ -18,6 +18,7 @@
 - Backups: escolha quantos automáticos manter, veja o espaço ocupado e livre no disco (com aviso), filtre por tipo, baixe o CRM de um backup e saiba quando há pastas de backup interrompidas.
 - Registros técnicos locais (14 dias, sem segredos nem dados do CRM) para entender falhas de backup, auditoria, prospecção, publicação e Supabase.
 - Saúde do sistema em Configurações: pastas, espaço em disco, backup atrasado, Claude Code, Codex, navegador, internet, gerações interrompidas e erros recentes, cada um com o que fazer, e os registros recentes na mesma tela.
+- Testes de falha cobrindo disco cheio no backup, ferramentas locais ausentes e app fechado no meio de uma geração (os demais cenários já tinham teste).
 
 ## 1.7 — 2026-11-16
 

@@ -158,6 +158,18 @@ Sem Supabase configurado, os dados ficam **apenas no `localStorage` deste navega
 - Verifica, ao abrir e pelo botão **Verificar de novo**: servidor local (versão, Node, sistema), onde fica o CRM, IA na nuvem (só se está configurada, nunca o valor), gravação na pasta de dados e na de backups (arquivo de teste gravado e apagado na hora; aponta disco cheio ou falta de permissão), backup automático atrasado, espaço livre (aviso abaixo de 1 GB, problema abaixo de 200 MB), Claude Code (login), Codex, navegador da auditoria, internet (resolução de nome do servidor do OpenStreetMap, 4 s), gerações de demos gravadas (concluídas, pausadas, interrompidas pelo fechamento do app, ilegíveis), pesquisas em andamento e erros das últimas 24 h.
 - Cada item diz o que fazer quando não está ok. Abaixo, **Registros recentes** (erros, avisos ou tudo, 7 dias) e a pasta dos logs. Rotas `GET /api/health` e `GET /api/logs`, só em `localhost`.
 
+## Testes de falha
+| Falha | Comportamento esperado | Teste |
+|---|---|---|
+| Sem internet | Prospecção tenta de novo e explica; painel de saúde avisa que CRM e backups continuam | `src/lib/prospecting/osm-retry.test.ts`, `src/lib/health/checks.test.ts` |
+| Overpass fora (429/504) | Novas tentativas com espera, depois mensagem clara | `src/lib/prospecting/osm-retry.test.ts` |
+| Claude Code, Codex ou navegador ausentes | Status "indisponível" com o que instalar, sem erro; painel aponta cada um | `src/lib/reliability/failure-matrix.test.ts` |
+| App fechado no meio de uma geração | O job volta pausado, sem resultado pela metade, e o painel conta como interrompido | `src/lib/reliability/failure-matrix.test.ts` |
+| Disco cheio no backup | "Sem espaço em disco… Nada foi alterado", sem pasta pela metade, evento no log; o próximo backup funciona | `src/lib/reliability/failure-matrix.test.ts` |
+| Armazenamento do navegador cheio | Gravação recusada sem perder o CRM | `src/lib/data/store.local.test.ts` |
+| Pasta sem permissão / disco cheio | Painel de saúde mostra o problema e o que fazer | `src/lib/health/checks.test.ts` |
+| Sessão expirada (Supabase) | Faixa pede novo login; nada é descartado em silêncio | `src/lib/data/store.remote.test.ts` |
+
 ## Modo Supabase (dados reais)
 Com `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` em `.env.local`, o painel exige login em `/entrar` (e-mail e senha) e grava no Postgres com RLS. Cada operação atualiza a tela na hora e envia ao servidor só o que mudou, numa transação (função `apply_changes`), depois de validar com Zod. Um aviso "Salvando…" aparece durante a gravação. Se ela falhar, uma faixa oferece **Tentar novamente** ou **Descartar**: nada se perde em silêncio. Dados de demonstração nunca vão ao banco. Em Configurações › Sistema há **Importar dados locais (JSON)**, que aceita só exports com dados reais e pede confirmação.
 
