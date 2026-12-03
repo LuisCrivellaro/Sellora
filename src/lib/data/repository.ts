@@ -1,6 +1,8 @@
 "use client";
 
 import { DEFAULT_PROJECT_TASKS, LEAD_STAGES, leadStageMeta, proposalStatusMeta, sitePublicationMeta } from "../constants";
+import { portfolioOf } from "../portfolio/portfolio";
+import { formatCalendarDate } from "../sites/costs";
 import { addDays, fromInputDate } from "../dates";
 import { pendingSiteCosts } from "../sites/costs";
 import { proposalTotal } from "../metrics/proposals";
@@ -24,7 +26,9 @@ import {
   type ProposalInput,
   type TransactionInput,
   projectSiteInputSchema,
+  portfolioEntrySchema,
   type ProjectSiteInput,
+  type PortfolioInput,
 } from "../schemas";
 import type {
   Activity,
@@ -1105,11 +1109,31 @@ export function updateProjectSite(projectId: ID, input: ProjectSiteInput): Proje
   const current = getDb().projects.find((p) => p.id === projectId);
   if (!current) throw new Error("Projeto não encontrado.");
   const t = nowIso();
-  const saved: Project = { ...current, publishedUrl, publishedAt: publishedUrl ? (current.publishedAt ?? t) : null, site: { ...site, updatedAt: t }, updatedAt: t };
+  // A autorização do portfólio (2B) tem formulário próprio: editar o site não mexe nela.
+  const portfolio = current.site?.portfolio;
+  const saved: Project = { ...current, publishedUrl, publishedAt: publishedUrl ? (current.publishedAt ?? t) : null, site: { ...site, ...(portfolio ? { portfolio } : {}), updatedAt: t }, updatedAt: t };
   const before = current.site?.status;
   const label = (s: keyof typeof sitePublicationMeta) => sitePublicationMeta[s].label;
   const log = before === site.status ? [] : [siteLog(saved, before ? `status ${label(before)} → ${label(site.status)}` : `cadastrado (${label(site.status)})`)];
   commit((db) => ({ ...db, activities: [...log, ...db.activities], projects: db.projects.map((p) => (p.id === projectId ? saved : p)) }));
+  return saved;
+}
+
+/**
+ * Registra a resposta do cliente sobre o portfólio (autorização, data e como foi
+ * obtida), o texto e se o nome aparece. Mudança de resposta fica no histórico.
+ */
+export function updateProjectPortfolio(projectId: ID, input: PortfolioInput): Project {
+  const data = portfolioEntrySchema.parse(input);
+  const current = getDb().projects.find((p) => p.id === projectId);
+  if (!current) throw new Error("Projeto não encontrado.");
+  if (!current.site) throw new Error("Cadastre o site no ar antes de registrar o portfólio.");
+  const t = nowIso();
+  const saved: Project = { ...current, site: { ...current.site, portfolio: data, updatedAt: t }, updatedAt: t };
+  const changed = portfolioOf(current.site).consent !== data.consent;
+  const verb = { autorizado: "portfólio autorizado pelo cliente", recusado: "cliente não autorizou o portfólio", nao_pedido: "autorização do portfólio removida" }[data.consent];
+  const what = `${verb}${data.decidedOn ? ` em ${formatCalendarDate(data.decidedOn)}` : ""}${data.evidence ? ` — ${data.evidence}` : ""}`;
+  commit((db) => ({ ...db, activities: changed ? [siteLog(saved, what), ...db.activities] : db.activities, projects: db.projects.map((p) => (p.id === projectId ? saved : p)) }));
   return saved;
 }
 

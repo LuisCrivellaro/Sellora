@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EXPENSE_CATEGORIES, LEAD_SOURCES, LEAD_STAGES, PAYMENT_METHODS, PROJECT_STAGES, PROPOSAL_STATUSES, SEGMENTS, SITE_COST_CATEGORIES, SITE_COST_RECURRENCES, SITE_PUBLICATION_STATUSES } from "./constants";
+import { EXPENSE_CATEGORIES, LEAD_SOURCES, LEAD_STAGES, PAYMENT_METHODS, PROJECT_STAGES, PROPOSAL_STATUSES, SEGMENTS, SITE_COST_CATEGORIES, SITE_COST_RECURRENCES, SITE_PUBLICATION_STATUSES, PORTFOLIO_CONSENTS } from "./constants";
 import { isCalendarDate } from "./sites/costs";
 
 /**
@@ -194,8 +194,23 @@ const projectSiteFields = {
     .refine((costs) => new Set(costs.map((c) => c.id)).size === costs.length, "Custos repetidos."),
 };
 
+/** Autorização do cliente para o portfólio (Fase 2B). */
+export const portfolioEntrySchema = z
+  .object({
+    consent: z.enum(PORTFOLIO_CONSENTS),
+    decidedOn: calendarDate("Data da resposta").nullable(),
+    evidence: optionalText(300),
+    showName: z.boolean(),
+    summary: optionalText(280),
+  })
+  .superRefine((v, ctx) => {
+    if (v.consent !== "nao_pedido" && !v.decidedOn) ctx.addIssue({ code: "custom", path: ["decidedOn"], message: "Informe a data da resposta do cliente." });
+    if (v.consent === "autorizado" && v.evidence.length < 3) ctx.addIssue({ code: "custom", path: ["evidence"], message: "Registre como o cliente autorizou (ex.: WhatsApp em 12/11, print guardado)." });
+  });
+export type PortfolioInput = z.input<typeof portfolioEntrySchema>;
+
 /** Site gravado no projeto (também valida a linha vinda do banco). */
-export const projectSiteSchema = z.object({ ...projectSiteFields, updatedAt: z.string().min(1) });
+export const projectSiteSchema = z.object({ ...projectSiteFields, portfolio: portfolioEntrySchema.optional(), updatedAt: z.string().min(1) });
 
 /** Formulário "Site no ar": inclui o endereço público, que mora em `Project.publishedUrl`. */
 export const projectSiteInputSchema = z

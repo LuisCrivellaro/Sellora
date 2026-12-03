@@ -126,6 +126,21 @@ export interface SiteCost {
   endsOn: string | null;
 }
 
+export type PortfolioConsent = "nao_pedido" | "autorizado" | "recusado";
+
+/** Uso do site no portfólio da Sellora (Fase 2B): só entra com a autorização do cliente registrada. */
+export interface PortfolioEntry {
+  consent: PortfolioConsent;
+  /** Data da resposta do cliente (AAAA-MM-DD). */
+  decidedOn: string | null;
+  /** Como a autorização foi obtida (ex.: "WhatsApp em 12/11, print guardado"). */
+  evidence: string;
+  /** Mostrar o nome do cliente; sem isso aparece só segmento e cidade. */
+  showName: boolean;
+  /** Texto do portfólio: o que foi feito. */
+  summary: string;
+}
+
 /** Operação do site vendido, guardada no projeto. O endereço público é `Project.publishedUrl`. */
 export interface ProjectSite {
   domain: string;
@@ -135,6 +150,8 @@ export interface ProjectSite {
   renewsOn: string | null;
   notes: string;
   costs: SiteCost[];
+  /** Ausente em sites cadastrados antes da 2B (vale "não pedido"). */
+  portfolio?: PortfolioEntry;
   updatedAt: string;
 }
 

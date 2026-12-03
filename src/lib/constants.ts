@@ -12,6 +12,7 @@ import type {
   ProjectStatus,
   ProposalStatus,
   Segment,
+  PortfolioConsent,
   SiteCostCategory,
   SiteCostRecurrence,
   SitePublicationStatus,
@@ -239,3 +240,9 @@ export const sitePublicationMeta: Record<SitePublicationStatus, Meta> = {
 export const SITE_COST_CATEGORIES = ["hospedagem", "dominio", "ferramentas", "terceiros", "outros"] as const satisfies readonly SiteCostCategory[];
 export const SITE_COST_RECURRENCES = ["mensal", "anual", "unico"] as const satisfies readonly SiteCostRecurrence[];
 export const siteCostRecurrenceLabel: Record<SiteCostRecurrence, string> = { mensal: "Mensal", anual: "Anual", unico: "Uma vez" };
+export const PORTFOLIO_CONSENTS = ["nao_pedido", "autorizado", "recusado"] as const satisfies readonly PortfolioConsent[];
+export const portfolioConsentMeta: Record<PortfolioConsent, Meta> = {
+  nao_pedido: { label: "Não pedida", tone: "ghost" },
+  autorizado: { label: "Autorizado", tone: "mint" },
+  recusado: { label: "Não autorizado", tone: "warn" },
+};

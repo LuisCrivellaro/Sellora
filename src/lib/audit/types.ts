@@ -121,11 +121,14 @@ export interface AuditSummary {
   scores: Record<string, number | null>;
   failed: number;
   browser: boolean;
+  /** Arquivo da captura de computador (ex.: "desktop.webp"), ou null sem navegador. */
+  desktopShot: string | null;
 }
 
 export const summarizeAudit = (r: AuditReport): AuditSummary => ({
   id: r.id, leadId: r.leadId, url: r.url, createdAt: r.createdAt, overall: r.overall, scores: r.scores,
   failed: r.checks.filter((c) => c.status === "fail").length, browser: r.browser.executed,
+  desktopShot: r.shots.find((s) => /^desktop\.(webp|png)$/.test(s.name))?.name ?? null,
 });
 
 /* ── Comparação antes/depois (Fase 1B): site atual × demo V6, mesmo motor e mesmas passagens ── */
