@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ShieldCheck } from "lucide-react";
+import { Archive, Download, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DashboardCard } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import {
   createBackup,
   getBackupStatus,
+  readBackupCrm,
   restoreBackup,
   saveBackupSettings,
   verifyBackup,
@@ -28,6 +29,10 @@ const INTERVALS = [
   { value: "off", label: "Desligado" },
 ] as const;
 type IntervalValue = (typeof INTERVALS)[number]["value"];
+const KEEP_OPTIONS = [7, 14, 30] as const;
+type KindFilter = "todos" | BackupSummary["kind"];
+/** Linhas visíveis antes de "Mostrar todos". */
+const VISIBLE = 8;
 
 const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 const formatWhen = (iso: string) => dateTime.format(new Date(iso));
@@ -44,11 +49,13 @@ type Load = { state: "loading" } | { state: "error"; message: string } | { state
 /** Backups locais do CRM e dos arquivos das demos (docs/AI_HANDOFF.md, seção Backups). */
 export function BackupsCard({ index }: { index: number }) {
   const { notify } = useToast();
-  const { mode, recovery } = useStore();
+  const { mode, recovery, db } = useStore();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [busy, setBusy] = useState<string | null>(null);
   const [checks, setChecks] = useState<Record<string, VerifyResult>>({});
   const [restoring, setRestoring] = useState<BackupSummary | null>(null);
+  const [filter, setFilter] = useState<KindFilter>("todos");
+  const [showAll, setShowAll] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -116,13 +123,38 @@ export function BackupsCard({ index }: { index: number }) {
     }
   };
 
-  const updateInterval = async (value: IntervalValue) => {
+  const updateInterval = (value: IntervalValue) => {
     if (load.state !== "ready") return;
     const current = load.data.settings;
-    const next = value === "off" ? { ...current, enabled: false } : { ...current, enabled: true, intervalHours: Number(value) };
+    void saveSettings(value === "off" ? { ...current, enabled: false } : { ...current, enabled: true, intervalHours: Number(value) });
+  };
+
+  const download = async (b: BackupSummary) => {
+    setBusy(`download:${b.id}`);
+    try {
+      const { crm } = await readBackupCrm(b.id);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(crm, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `sellora-crm-${b.id.slice(0, 16)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notify({ kind: "success", title: "CRM do backup baixado", description: "Integridade conferida antes. Guarde o arquivo fora deste computador ou use-o em Importar dados locais." });
+    } catch (error) {
+      notify({ kind: "error", title: "Download não concluído", description: (error as Error).message });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const saveSettings = async (next: BackupStatus["settings"]) => {
+    if (load.state !== "ready") return;
     try {
       const settings = await saveBackupSettings(next);
       setLoad({ state: "ready", data: { ...load.data, settings } });
+      await refresh();
     } catch (error) {
       notify({ kind: "error", title: "Configuração não salva", description: (error as Error).message });
     }
@@ -131,6 +163,10 @@ export function BackupsCard({ index }: { index: number }) {
   const data = load.state === "ready" ? load.data : null;
   const interval: IntervalValue = !data || !data.settings.enabled ? "off" : (INTERVALS.find((i) => i.value === String(data.settings.intervalHours))?.value ?? "24");
   const local = mode === "local";
+  const counts = data ? { todos: data.backups.length, auto: 0, manual: 0, safety: 0, ...Object.fromEntries((["auto", "manual", "safety"] as const).map((k) => [k, data.backups.filter((b) => b.kind === k).length])) } : null;
+  const filtered = data ? data.backups.filter((b) => filter === "todos" || b.kind === filter) : [];
+  const visible = showAll ? filtered : filtered.slice(0, VISIBLE);
+  const current = db ? { leads: db.leads.length, clients: db.clients.length } : null;
 
   return (
     <DashboardCard
@@ -158,16 +194,50 @@ export function BackupsCard({ index }: { index: number }) {
       {data && (
         <>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-[13px]">
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 max-w-full items-center gap-2">
               <span className="text-ink-faint">Automático</span>
               <Segmented label="Frequência do backup automático" value={interval} onChange={(v) => void updateInterval(v)} options={INTERVALS.map((i) => ({ value: i.value, label: i.label }))} />
             </div>
             <span className="text-ink-soft">
               Último: {data.last ? `${formatWhen(data.last.createdAt)} (${KIND_LABEL[data.last.kind].toLowerCase()})` : "nenhum ainda"}
             </span>
-            <span className="text-ink-faint">Mantém {data.settings.keepAuto} automáticos; manuais nunca são apagados pelo app.</span>
+            <div className="flex min-w-0 max-w-full items-center gap-2">
+              <span className="text-ink-faint">Manter</span>
+              <Segmented
+                label="Quantos backups automáticos manter"
+                value={String(data.settings.keepAuto)}
+                onChange={(v) => void saveSettings({ ...data.settings, keepAuto: Number(v) })}
+                options={[...new Set([...KEEP_OPTIONS, data.settings.keepAuto])].sort((a, b) => a - b).map((n) => ({ value: String(n), label: String(n) }))}
+              />
+              <span className="text-ink-faint">automáticos</span>
+            </div>
           </div>
-          <p className="mt-2 break-all text-[12px] text-ink-faint">Pasta: {data.root}</p>
+          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-[12.5px]">
+            <div className="flex gap-1.5">
+              <dt className="text-ink-faint">Próximo automático:</dt>
+              <dd className="text-ink-soft">{!data.settings.enabled ? "desligado" : data.due ? "vencido, roda em até 30 min com o app aberto" : data.nextAutoAt ? formatWhen(data.nextAutoAt) : "—"}</dd>
+            </div>
+            <div className="flex gap-1.5">
+              <dt className="text-ink-faint">Ocupam:</dt>
+              <dd className="tnum text-ink-soft">{formatBytes(data.usedBytes)} em {data.backups.length} backup(s)</dd>
+            </div>
+            <div className="flex gap-1.5">
+              <dt className="text-ink-faint">Livre no disco:</dt>
+              <dd className={data.lowDisk ? "tnum font-semibold text-warn" : "tnum text-ink-soft"}>{data.freeBytes === null ? "não informado" : formatBytes(data.freeBytes)}</dd>
+            </div>
+          </dl>
+          {data.lowDisk && (
+            <p role="status" className="mt-2 text-[12.5px] text-warn">
+              Pouco espaço livre para novos backups. Libere espaço no disco ou guarde backups antigos em outro lugar; manuais nunca são apagados pelo app.
+            </p>
+          )}
+          <p className="mt-2 text-[12px] text-ink-faint">Automáticos além do limite são apagados a cada novo automático. Manuais nunca são apagados pelo app; de segurança (antes de restaurar ou recomeçar), ficam os 10 últimos.</p>
+          <p className="mt-1 break-all text-[12px] text-ink-faint">Pasta: {data.root}</p>
+          {data.ignored.length > 0 && (
+            <p className="mt-2 text-[12.5px] text-ink-soft">
+              {data.ignored.length === 1 ? "1 pasta foi ignorada" : `${data.ignored.length} pastas foram ignoradas`} na pasta de backups ({[...new Set(data.ignored.map((i) => (i.reason === "incompleto" ? "gravação interrompida" : "manifesto ilegível")))].join(", ")}). Elas não podem ser restauradas e o app não as apaga: {data.ignored.slice(0, 3).map((i) => i.name).join(", ")}{data.ignored.length > 3 ? "…" : ""}.
+            </p>
+          )}
           {recovery && (
             <p role="status" className="mt-3 text-[12.5px] text-warn">
               Há dados ilegíveis aguardando decisão. Restaure um backup abaixo; novos backups ficam pausados até lá.
@@ -176,23 +246,41 @@ export function BackupsCard({ index }: { index: number }) {
           {data.backups.length === 0 ? (
             <p className="mt-4 text-[13px] text-ink-soft">Nenhum backup ainda. Use “Fazer backup agora” ou aguarde o automático.</p>
           ) : (
-            <ul className="mt-4 flex flex-col divide-y divide-[var(--seam)]">
-              {data.backups.map((b) => {
+            <>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Segmented<KindFilter>
+                label="Filtrar backups por tipo"
+                value={filter}
+                onChange={(v) => { setFilter(v); setShowAll(false); }}
+                options={[
+                  { value: "todos", label: `Todos (${counts!.todos})` },
+                  { value: "auto", label: `Automáticos (${counts!.auto})` },
+                  { value: "manual", label: `Manuais (${counts!.manual})` },
+                  { value: "safety", label: `Segurança (${counts!.safety})` },
+                ]}
+              />
+            </div>
+            {filtered.length === 0 && <p className="mt-3 text-[13px] text-ink-soft">Nenhum backup deste tipo.</p>}
+            <ul className="mt-3 flex flex-col divide-y divide-[var(--seam)]">
+              {visible.map((b) => {
                 const result = checks[b.id];
                 return (
                   <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 first:pt-0 last:pb-0">
                     <span className="min-w-[150px] text-[13.5px] font-semibold text-ink tnum">{formatWhen(b.createdAt)}</span>
                     <StatusBadge size="sm" tone={b.kind === "manual" ? "lilac" : b.kind === "safety" ? "warn" : "ghost"} label={KIND_LABEL[b.kind]} />
-                    <span className="min-w-0 flex-1 text-[12.5px] text-ink-soft tnum">
+                    <span className="min-w-0 basis-full text-[12.5px] text-ink-soft tnum sm:flex-1 sm:basis-auto">
                       {b.counts.leads ?? 0} leads · {b.counts.clients ?? 0} clientes · {b.fileCount} arquivos · {formatBytes(b.totalBytes)}
                       {b.mode === "supabase" ? " · Supabase" : ""}
                     </span>
                     {result && (
                       <StatusBadge size="sm" tone={result.ok ? "mint" : "danger"} label={result.ok ? "Íntegro" : `${result.problems.length} problema(s)`} />
                     )}
-                    <span className="flex gap-1.5">
+                    <span className="flex flex-wrap gap-1.5">
                       <Button size="sm" variant="ghost" onClick={() => void check(b.id)} loading={busy === `verify:${b.id}`} disabled={!!busy}>
                         <ShieldCheck aria-hidden /> Verificar
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => void download(b)} loading={busy === `download:${b.id}`} disabled={!!busy} aria-label={`Baixar o CRM do backup de ${formatWhen(b.createdAt)}`}>
+                        <Download aria-hidden /> CRM
                       </Button>
                       <Button
                         size="sm"
@@ -209,6 +297,12 @@ export function BackupsCard({ index }: { index: number }) {
                 );
               })}
             </ul>
+            {filtered.length > VISIBLE && (
+              <Button size="sm" variant="ghost" className="mt-2 self-start" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
+                {showAll ? "Mostrar só os mais recentes" : `Mostrar todos (${filtered.length})`}
+              </Button>
+            )}
+            </>
           )}
         </>
       )}
@@ -218,7 +312,7 @@ export function BackupsCard({ index }: { index: number }) {
         title="Restaurar este backup?"
         description={
           restoring
-            ? `O CRM atual será substituído pelo de ${formatWhen(restoring.createdAt)} (${restoring.counts.leads ?? 0} leads). Antes disso, um backup de segurança do estado atual é criado; se ele falhar, nada muda. Arquivos de demos que faltam são devolvidos; arquivos atuais diferentes são mantidos.`
+            ? `O CRM atual${current ? ` (${current.leads} leads, ${current.clients} clientes)` : ""} será substituído pelo de ${formatWhen(restoring.createdAt)} (${restoring.counts.leads ?? 0} leads, ${restoring.counts.clients ?? 0} clientes). Antes disso, um backup de segurança do estado atual é criado; se ele falhar, nada muda. Arquivos de demos que faltam são devolvidos; arquivos atuais diferentes são mantidos.`
             : ""
         }
         confirmLabel="Restaurar backup"

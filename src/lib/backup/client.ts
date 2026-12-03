@@ -27,6 +27,14 @@ export interface BackupStatus {
   lastAuto: BackupSummary | null;
   last: BackupSummary | null;
   due: boolean;
+  /** Quando o próximo automático vence (null se desligado ou já vencido). */
+  nextAutoAt: string | null;
+  /** Pastas que não viraram backup utilizável (gravação interrompida ou manifesto ruim). */
+  ignored: { name: string; reason: "incompleto" | "ilegivel" }[];
+  usedBytes: number;
+  /** Espaço livre no disco da pasta de backups; null se o sistema não informar. */
+  freeBytes: number | null;
+  lowDisk: boolean;
 }
 export interface VerifyResult {
   ok: boolean;
@@ -79,6 +87,11 @@ export const verifyBackup = (id: string) =>
   call<{ verification: VerifyResult }>(`/api/backups/${encodeURIComponent(id)}`).then((r) => r.verification);
 
 /** Faz o backup automático se estiver vencido. Nunca roda com recuperação pendente ou dados carregando. */
+/** CRM de um backup íntegro, para guardar fora do computador ou importar no modo Supabase. */
+export async function readBackupCrm(id: string): Promise<{ manifest: BackupSummary; crm: unknown }> {
+  return call<{ manifest: BackupSummary; crm: unknown }>(`/api/backups/${encodeURIComponent(id)}?data=1`);
+}
+
 export async function runAutoBackupIfDue(): Promise<BackupSummary | null> {
   const state = getStoreState();
   if (state.status !== "ready" || !state.db || state.recovery || state.sync.pending > 0) return null;

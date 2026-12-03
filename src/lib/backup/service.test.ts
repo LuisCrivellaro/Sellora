@@ -6,7 +6,9 @@ import { createEmptyDatabase } from "../data/seed";
 import {
   backupStatus,
   createBackup,
+  freeDiskBytes,
   listBackups,
+  lowDiskSpace,
   readBackupData,
   resolveInside,
   restoreBackupFiles,
@@ -105,6 +107,35 @@ describe("backups locais", () => {
     expect((await backupStatus(new Date("2026-12-04T07:00:00.000Z"))).due).toBe(true);
     await writeBackupSettings({ enabled: false, intervalHours: 24, keepAuto: 14 });
     expect((await backupStatus(new Date("2026-12-09T00:00:00.000Z"))).due).toBe(false);
+  });
+
+  it("status mostra espaço usado e livre, próximo automático e pastas ignoradas", async () => {
+    const a = await createBackup({ kind: "auto", mode: "local", crm: crm() }, new Date("2026-12-03T06:00:00.000Z"));
+    const b = await createBackup({ kind: "manual", mode: "local", crm: crm() }, new Date("2026-12-03T07:00:00.000Z"));
+    // Gravação interrompida e manifesto corrompido: não viram backup, mas aparecem como ignorados.
+    await mkdir(path.join(backupDir, "2026-12-03T08-00-00-000Z-manual.partial"), { recursive: true });
+    await mkdir(path.join(backupDir, "2026-12-03T09-00-00-000Z-auto"), { recursive: true });
+    await writeFile(path.join(backupDir, "2026-12-03T09-00-00-000Z-auto", "manifest.json"), "{ruim");
+    await mkdir(path.join(backupDir, "outra-pasta"), { recursive: true });
+    const status = await backupStatus(new Date("2026-12-03T12:00:00.000Z"));
+    expect(status.backups.map((x) => x.id)).toEqual([b.id, a.id]);
+    expect(status.ignored).toEqual([
+      { name: "2026-12-03T08-00-00-000Z-manual.partial", reason: "incompleto" },
+      { name: "2026-12-03T09-00-00-000Z-auto", reason: "ilegivel" },
+    ]);
+    expect(status.usedBytes).toBe(a.totalBytes + b.totalBytes);
+    expect(status.nextAutoAt).toBe("2026-12-04T06:00:00.000Z");
+    expect(typeof status.freeBytes).toBe("number");
+    expect(status.freeBytes).toBeGreaterThan(0);
+    // Pasta que ainda não existe: mede o disco da primeira pasta acima dela.
+    expect(await freeDiskBytes(path.join(base, "nao", "existe"))).toBeGreaterThan(0);
+  });
+
+  it("alerta de pouco espaço: menos de 1 GB ou de três backups", () => {
+    expect(lowDiskSpace(null, 10)).toBe(false);
+    expect(lowDiskSpace(512 * 1024 ** 2, 1)).toBe(true);
+    expect(lowDiskSpace(5 * 1024 ** 3, 2 * 1024 ** 3)).toBe(true);
+    expect(lowDiskSpace(5 * 1024 ** 3, 1024 ** 3)).toBe(false);
   });
 
   it("dois backups simultâneos não colidem", async () => {

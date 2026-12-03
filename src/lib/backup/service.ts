@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { constants, createReadStream } from "node:fs";
-import { copyFile, lstat, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, lstat, mkdir, readdir, readFile, rename, rm, stat, statfs, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { demoDataRoot } from "../demos/codex-server";
@@ -185,30 +185,71 @@ const summarize = (m: BackupManifest): BackupSummary => ({
   fileCount: m.files.filter((f) => f.path.startsWith("files/")).length,
 });
 
-export async function listBackups(): Promise<BackupSummary[]> {
-  let names: string[];
+/** Pasta na raiz dos backups que não vira backup utilizável (gravação interrompida ou manifesto ruim). */
+export interface IgnoredBackupFolder {
+  name: string;
+  reason: "incompleto" | "ilegivel";
+}
+
+/** Backups utilizáveis (do mais novo ao mais antigo) e pastas ignoradas, sem abrir os arquivos de cada um. */
+export async function scanBackups(): Promise<{ backups: BackupSummary[]; ignored: IgnoredBackupFolder[] }> {
+  let dirs: string[];
   try {
-    names = (await readdir(backupRoot(), { withFileTypes: true })).filter((e) => e.isDirectory() && ID_PATTERN.test(e.name)).map((e) => e.name);
+    dirs = (await readdir(backupRoot(), { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
   } catch {
-    return [];
+    return { backups: [], ignored: [] };
   }
-  const out: BackupSummary[] = [];
-  for (const name of names) {
+  const backups: BackupSummary[] = [];
+  const ignored: IgnoredBackupFolder[] = [];
+  for (const name of dirs.sort()) {
+    if (/\.partial(-\d+)?$/.test(name) && ID_PATTERN.test(name.replace(/\.partial(-\d+)?$/, ""))) {
+      ignored.push({ name, reason: "incompleto" });
+      continue;
+    }
+    if (!ID_PATTERN.test(name)) continue;
     try {
-      out.push(summarize(await readManifest(name)));
+      backups.push(summarize(await readManifest(name)));
     } catch {
-      /* pasta sem manifesto válido: não aparece como backup utilizável */
+      ignored.push({ name, reason: "ilegivel" });
     }
   }
-  return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { backups: backups.sort((a, b) => b.createdAt.localeCompare(a.createdAt)), ignored };
+}
+
+export async function listBackups(): Promise<BackupSummary[]> {
+  return (await scanBackups()).backups;
+}
+
+/** Espaço livre no disco da pasta de backups (sobe até a primeira pasta que existe); null se o sistema não informar. */
+export async function freeDiskBytes(dir = backupRoot()): Promise<number | null> {
+  let current = path.resolve(dir);
+  for (let i = 0; i < 32; i++) {
+    try {
+      const info = await statfs(/*turbopackIgnore: true*/ current);
+      return Number(info.bavail) * Number(info.bsize);
+    } catch (error) {
+      const parent = path.dirname(current);
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT" || parent === current) return null;
+      current = parent;
+    }
+  }
+  return null;
+}
+
+/** Alerta de espaço: menos de 1 GB livre ou menos que três backups do tamanho do último. */
+export function lowDiskSpace(freeBytes: number | null, lastBackupBytes: number): boolean {
+  return freeBytes !== null && freeBytes < Math.max(1024 ** 3, lastBackupBytes * 3);
 }
 
 export async function backupStatus(now = new Date()) {
-  const [settings, backups] = await Promise.all([readBackupSettings(), listBackups()]);
+  const [settings, scan, freeBytes] = await Promise.all([readBackupSettings(), scanBackups(), freeDiskBytes()]);
+  const { backups, ignored } = scan;
   const lastAuto = backups.find((b) => b.kind === "auto") ?? null;
   const last = backups[0] ?? null;
   const due = settings.enabled && (!lastAuto || now.getTime() - Date.parse(lastAuto.createdAt) >= settings.intervalHours * 3_600_000);
-  return { root: backupRoot(), settings, backups, lastAuto, last, due };
+  const nextAutoAt = settings.enabled && lastAuto && !due ? new Date(Date.parse(lastAuto.createdAt) + settings.intervalHours * 3_600_000).toISOString() : null;
+  const usedBytes = backups.reduce((s, b) => s + b.totalBytes, 0);
+  return { root: backupRoot(), settings, backups, lastAuto, last, due, nextAutoAt, ignored, usedBytes, freeBytes, lowDisk: lowDiskSpace(freeBytes, last?.totalBytes ?? 0) };
 }
 
 /** Recalcula tamanho e SHA-256 de cada arquivo e confere se o CRM é legível. */
