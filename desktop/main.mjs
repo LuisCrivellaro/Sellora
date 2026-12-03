@@ -1,15 +1,33 @@
-import { app, BrowserWindow, dialog, shell, utilityProcess } from "electron";
+import { app, BrowserWindow, dialog, safeStorage, shell, utilityProcess } from "electron";
 import path from "node:path";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { navigationKind, parseUserConfig, USER_CONFIG_TEMPLATE } from "./policy.mjs";
+import { navigationKind, openUserConfig, sealUserConfig, USER_CONFIG_TEMPLATE } from "./policy.mjs";
 
-/** Lê <userData>/sellora.env (cria o modelo na primeira vez). Variáveis já definidas no ambiente têm prioridade. */
+/**
+ * Lê <userData>/sellora.env (cria o modelo na primeira vez). Variáveis já definidas no ambiente têm prioridade.
+ * Tokens em texto puro são cifrados no próprio arquivo com safeStorage (DPAPI/Keychain) antes de serem usados.
+ */
 function loadUserConfig() {
   const file = path.join(app.getPath("userData"), "sellora.env");
   try {
     if (!existsSync(file)) writeFileSync(file, USER_CONFIG_TEMPLATE, { encoding: "utf8", flag: "wx" });
-    const values = parseUserConfig(readFileSync(file, "utf8"));
+    let text = readFileSync(file, "utf8");
+    const canSeal = safeStorage.isEncryptionAvailable();
+    if (canSeal) {
+      const result = sealUserConfig(text, (plain) => safeStorage.encryptString(plain));
+      if (result.sealed.length) {
+        const temp = `${file}.tmp`;
+        writeFileSync(temp, result.text, { encoding: "utf8", mode: 0o600 });
+        renameSync(temp, file);
+        text = result.text;
+        console.info(`[sellora-desktop] tokens cifrados no arquivo local: ${result.sealed.join(", ")}`);
+      }
+    } else {
+      console.warn("[sellora-desktop] cifra do sistema indisponível: tokens do sellora.env continuam em texto puro.");
+    }
+    const { values, unreadable } = openUserConfig(text, canSeal ? (data) => safeStorage.decryptString(data) : undefined);
+    if (unreadable.length) console.warn(`[sellora-desktop] não foi possível decifrar ${unreadable.join(", ")} (arquivo de outro usuário ou computador?). Cole o valor de novo no sellora.env.`);
     for (const [key, value] of Object.entries(values)) if (!process.env[key]) process.env[key] = value;
     return Object.keys(values);
   } catch (error) { console.warn(`[sellora-desktop] configuração local não lida: ${error.message}`); return []; }
@@ -35,7 +53,7 @@ else {
       const { createServer } = await import("node:net");
       await new Promise((resolve, reject) => { const check = createServer(); check.once("error", reject); check.listen(port, "127.0.0.1", () => check.close(resolve)); });
       const root = app.isPackaged ? path.join(process.resourcesPath, "web") : path.resolve(".desktop-web");
-      server = utilityProcess.fork(path.join(root, "server.js"), [], { cwd: root, env: { ...process.env, NODE_ENV: "production", HOSTNAME: "127.0.0.1", PORT: String(port), PROSPECCAO_EXECUTOR: "osm", SELLORA_DATA_DIR: path.join(app.getPath("userData"), "demo-generator") }, stdio: "pipe" });
+      server = utilityProcess.fork(path.join(root, "server.js"), [], { cwd: root, env: { ...process.env, NODE_ENV: "production", HOSTNAME: "127.0.0.1", PORT: String(port), PROSPECCAO_EXECUTOR: "osm", SELLORA_DATA_DIR: path.join(app.getPath("userData"), "demo-generator"), SELLORA_BACKUP_DIR: path.join(app.getPath("userData"), "backups") }, stdio: "pipe" });
       const log = (data) => appendFileSync(path.join(app.getPath("userData"), "startup.log"), data.toString());
       server.stderr?.on("data", log);
       server.stdout?.on("data", log);

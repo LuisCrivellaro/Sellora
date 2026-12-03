@@ -31,6 +31,7 @@ Serviço de publicação (src/lib/publishing/service.ts), uma operação por lea
 
 - Repositório **`LuisCrivellaro/sellora-demos`** criado, **privado**, ramo `main` com README (primeiro commit). Por ser privado, o Coolify precisa do GitHub App (passo 5 abaixo).
 - App Windows: lê `%APPDATA%\sellora\sellora.env` ao abrir (criado com o modelo na primeira abertura; só chaves conhecidas são aceitas e o log mostra só os nomes). O pacote continua sem nenhum `.env`. Neste computador o arquivo já tem o repositório e a pasta do Claw3D.
+- Tokens (`*_TOKEN`, `*_SECRET`, `*_PASSWORD`, `*_API_KEY`) em texto puro são cifrados no próprio `sellora.env` ao abrir o app (`enc:v1:…`, `safeStorage` do Electron: DPAPI no Windows, Keychain no macOS). A cifra vale só para aquele usuário naquele computador: um arquivo copiado de outra máquina aparece no log como "não foi possível decifrar" e o token precisa ser colado de novo. Para trocar um token, substitua o valor cifrado pelo novo; ele é cifrado na abertura seguinte.
 - Desenvolvimento: as mesmas chaves estão no `.env.local` (ignorado pelo Git), com o repositório preenchido.
 - **Testar conexão** no painel Publicação da demo (ou `GET /api/publications?test=1`): confere, sem gravar nada, o token do Coolify e a escrita no repositório. O GitHub pode ser testado antes de existir a VPS.
 

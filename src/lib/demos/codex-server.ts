@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { access, mkdir, readdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -8,25 +8,14 @@ import { z } from "zod";
 import { APP_PACKAGE_VERSION } from "../version";
 import { creationDraftSchema, type CreationDraft, type DemoGenerationStatus, type GeneratedCreation } from "./creation";
 import { GENERATOR_BASE_INSTRUCTIONS, IMAGE_CONTENT_RULES } from "./generation-prompts";
+import { findCodex } from "./cli-locations.mjs";
 
 export const demoDataRoot = () => path.resolve(/*turbopackIgnore: true*/ process.env.SELLORA_DATA_DIR || path.join(process.cwd(), ".sellora-data"));
 
 async function executable() {
-  const filename = process.platform === "win32" ? "codex.exe" : "codex";
-  const candidates = process.env.SELLORA_CODEX_PATH ? [process.env.SELLORA_CODEX_PATH] : [];
-  candidates.push(...(process.env.PATH ?? "").split(path.delimiter).filter(Boolean).map((dir) => path.join(dir, filename)));
-  if (process.platform === "win32") {
-    for (const editor of [".antigravity-ide", ".vscode", ".cursor"]) {
-      const extensions = path.join(homedir(), editor, "extensions");
-      for (const entry of await readdir(extensions).catch(() => [])) {
-        if (entry.startsWith("openai.chatgpt-")) candidates.push(path.join(extensions, entry, "bin", "windows-x86_64", filename));
-      }
-    }
-  }
-  for (const candidate of candidates) {
-    try { await access(candidate); return candidate; } catch { /* next installed location */ }
-  }
-  throw new Error("Instale o Codex e entre com sua conta ChatGPT para usar o gerador neste computador.");
+  const found = await findCodex();
+  if (found) return found.path;
+  throw new Error("Instale o Codex e entre com sua conta ChatGPT para usar o gerador neste computador. Rode npm run doctor para ver onde ele foi procurado.");
 }
 
 interface CodexItem {

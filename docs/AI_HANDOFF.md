@@ -1,5 +1,23 @@
 # Continuidade do Sellora
 
+## Plano de evolução e Fase 0 (2026-12-03, branch `feat/cloud-3d`, macOS)
+
+Ordem de confiança: Git/código > testes > este documento. Confira `git log -5` e `git status` antes de agir.
+
+- **Base:** `feat/cloud-3d` (v1.7). O `main` remoto está em v0.1 e não foi avançado (exige push autorizado). Nada foi enviado ao remoto.
+- **Plano aprovado em fases** (detalhe na conversa de 2026-12-03, resumido aqui): **0** base e proteção → **1** vendas (auditoria de sites com capturas e notas, antes/depois, fila do dia com ranking explicável, follow-ups com limites anti-spam, catálogo de modelos, camada de provedores com nuvem opt-in e teto de gasto) → **2** operação (domínios/hospedagem/renovações, publicação, portfólio com consentimento, rentabilidade real × prevista × estimada) → **3** confiabilidade (tela completa de backups, logs estruturados sem segredos, painel de saúde, testes de falha, E2E Playwright, bloqueio local). Nenhuma fase além da 0 foi autorizada.
+- **Fase 0 implementada e testada:**
+  - P0 corrigido: `src/lib/data/store.ts` não grava mais a demonstração sobre dados locais ilegíveis (`recovery`, cópia em `sellora.db.v1.recovery.<data>`, gravação pausada). UI em `src/components/shell/data-safety.tsx` (`RecoveryBanner`, `AutoBackup`).
+  - Backups: `src/lib/backup/service.ts` (servidor), `client.ts` (janela), rotas `src/app/api/backups/**`, cartão `src/components/settings/backups-card.tsx`. Backup de segurança antes de restaurar, restaurar demonstração e começar do zero. Desktop passa `SELLORA_BACKUP_DIR=<userData>/backups`.
+  - Tokens do `sellora.env` cifrados com `safeStorage` (`desktop/policy.mjs`: `sealUserConfig`/`openUserConfig`; `desktop/main.mjs`).
+  - Descoberta de CLIs e navegador em `src/lib/demos/cli-locations.mjs` (macOS: app Claude, Homebrew, pasta do Node) e `npm run doctor` (`scripts/doctor.mjs`).
+- **Evidências (2026-12-03, macOS 13.4, Node 24.22.3):** `npm test` 399 ok / 3 pulados (52 arquivos); lint, typecheck, `version:check`, `test:version` (13 ok), `npm run build` sem avisos e `git diff --check` ok. No navegador (dev em porta temporária, dados em `/tmp`): backup automático ao abrir, backup manual, CRM corrompido à mão → aviso de recuperação com original intacto e cópia guardada → restauração pela tela com backup de segurança, 84 leads de volta e arquivo de demo devolvido; sem erros no console ou servidor. API: origem externa 403, Host externo 403, id com `..` 400, corpo inválido 400.
+- **Não testado:** `safeStorage` real (DPAPI/Keychain; testado com cifrador simulado), app empacotado Windows (`desktop:build`/`release` não rodam neste Mac), modo Supabase dos backups, restauração com volume grande de demos, geração de demos neste Mac (Claude Code do app Claude sem login; Codex não instalado).
+- **Versão:** não avançada. `CHANGELOG.md` tem `## Próxima atualização`; rodar `npm run release -- --id <id>` no Windows, que inclui a verificação do desktop.
+- **Ambiente deste Mac:** Node em `~/.local/node` (PATH no `~/.zshrc`; o app Claude não lê esse arquivo, então a prévia `sellora-dev` só funciona com a mesma linha em `~/.zprofile` e o app reaberto). `npm run doctor` mostra o resto.
+- **Próximo passo:** com autorização, commit da Fase 0 no `feat/cloud-3d` e decisão sobre avançar o `main`; depois, Fase 1 começando por 1A (auditoria de sites reaproveitando `qa-browser.ts`).
+
+
 Estado verificado em 2026-11-12. README descreve o uso e DECISIONS preserva as decisões. Este resumo substitui HANDOFF e PROMPT_CONTINUACAO, que descreviam missões encerradas.
 
 ## Estado atual

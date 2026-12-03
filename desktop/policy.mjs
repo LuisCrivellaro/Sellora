@@ -15,22 +15,70 @@ export function navigationKind(value, origin) {
  */
 export const USER_CONFIG_KEYS = /^(COOLIFY_[A-Z_]+|SELLORA_DEMOS_[A-Z_]+|SELLORA_CLAW3D_DIR|SELLORA_CLAUDE_(PATH|MODEL)|SELLORA_CODEX_PATH|SELLORA_DEMO_CLAUDE_CONFIG_DIR|SELLORA_DEMO_MAX_IMAGES|SELLORA_DEMO_VISUAL_REVIEW_ROUNDS)$/;
 
-export function parseUserConfig(text) {
+/** Chaves cujo valor é segredo: ficam cifradas no arquivo (safeStorage do Electron: DPAPI no Windows, Keychain no macOS). */
+export const SECRET_KEYS = /(_TOKEN|_SECRET|_PASSWORD|_API_KEY)$/;
+/** Prefixo de valor cifrado. A cifra é atrelada ao usuário deste computador: copiar o arquivo para outra máquina não abre os valores. */
+export const SEALED_PREFIX = "enc:v1:";
+
+function readLine(raw) {
+  const line = raw.trim();
+  if (!line || line.startsWith("#")) return null;
+  const match = /^([A-Z][A-Z0-9_]*)\s*=\s*(.*)$/.exec(line);
+  if (!match || !USER_CONFIG_KEYS.test(match[1])) return null;
+  let value = match[2].trim();
+  if (/^(["']).*\1$/.test(value)) value = value.slice(1, -1);
+  return { key: match[1], value };
+}
+
+/**
+ * Lê o arquivo. Valores cifrados só são devolvidos se `decrypt` conseguir abri-los; os que não abrem
+ * vão para `unreadable` (nunca o texto cifrado no lugar do token).
+ */
+export function openUserConfig(text, decrypt) {
   const values = {};
+  const unreadable = [];
   for (const raw of String(text).split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line || line.startsWith("#")) continue;
-    const match = /^([A-Z][A-Z0-9_]*)\s*=\s*(.*)$/.exec(line);
-    if (!match || !USER_CONFIG_KEYS.test(match[1])) continue;
-    let value = match[2].trim();
-    if (/^(["']).*\1$/.test(value)) value = value.slice(1, -1);
-    if (value) values[match[1]] = value;
+    const entry = readLine(raw);
+    if (!entry || !entry.value) continue;
+    if (entry.value.startsWith(SEALED_PREFIX)) {
+      try {
+        if (!decrypt) throw new Error("sem decifrador");
+        const plain = decrypt(Buffer.from(entry.value.slice(SEALED_PREFIX.length), "base64"));
+        if (plain) values[entry.key] = plain;
+      } catch {
+        unreadable.push(entry.key);
+      }
+      continue;
+    }
+    values[entry.key] = entry.value;
   }
-  return values;
+  return { values, unreadable };
+}
+
+export function parseUserConfig(text, decrypt) {
+  return openUserConfig(text, decrypt).values;
+}
+
+/**
+ * Cifra os segredos ainda em texto puro, preservando comentários, ordem e quebras de linha.
+ * Devolve o novo texto e os nomes das chaves cifradas agora (vazio = arquivo não muda).
+ */
+export function sealUserConfig(text, encrypt) {
+  const sealed = [];
+  const parts = String(text).split(/(\r?\n)/);
+  for (let i = 0; i < parts.length; i += 2) {
+    const entry = readLine(parts[i]);
+    if (!entry || !entry.value || !SECRET_KEYS.test(entry.key) || entry.value.startsWith(SEALED_PREFIX)) continue;
+    parts[i] = `${entry.key}=${SEALED_PREFIX}${Buffer.from(encrypt(entry.value)).toString("base64")}`;
+    sealed.push(entry.key);
+  }
+  return { text: parts.join(""), sealed };
 }
 
 export const USER_CONFIG_TEMPLATE = `# Configuração local da Sellora (só neste computador; nunca envie este arquivo a ninguém).
 # Preencha e reabra o app. Guia: docs/COOLIFY_INTEGRATION.md no repositório.
+# Tokens (*_TOKEN, *_SECRET, *_PASSWORD, *_API_KEY) são cifrados ao abrir o app e passam a aparecer como enc:v1:…
+# A cifra vale só para este usuário neste computador. Para trocar um token, apague o valor cifrado e cole o novo.
 
 # Publicação das demos (Coolify). Sem as obrigatórias, publicar fica desligado.
 COOLIFY_API_URL=

@@ -1,8 +1,9 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { findBrowser as locateBrowser } from "../cli-locations.mjs";
 
 /**
  * Auditoria visual em navegador real (Edge/Chrome instalados, modo headless, DevTools Protocol pelo WebSocket nativo do Node).
@@ -29,16 +30,7 @@ export const QA_VIEWPORTS = [
 ] as const;
 
 export async function findBrowser(): Promise<string | null> {
-  const candidates = [
-    process.env.SELLORA_QA_BROWSER,
-    process.env["ProgramFiles(x86)"] && path.join(process.env["ProgramFiles(x86)"], "Microsoft", "Edge", "Application", "msedge.exe"),
-    process.env.ProgramFiles && path.join(process.env.ProgramFiles, "Microsoft", "Edge", "Application", "msedge.exe"),
-    process.env.ProgramFiles && path.join(process.env.ProgramFiles, "Google", "Chrome", "Application", "chrome.exe"),
-    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Google", "Chrome", "Application", "chrome.exe"),
-    "/usr/bin/google-chrome", "/usr/bin/chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  ].filter((item): item is string => !!item);
-  for (const candidate of candidates) if (await access(candidate).then(() => true, () => false)) return candidate;
-  return null;
+  return (await locateBrowser())?.path ?? null;
 }
 
 type Listener = (params: Record<string, unknown>, sessionId?: string) => void;

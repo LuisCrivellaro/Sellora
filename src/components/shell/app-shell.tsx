@@ -15,6 +15,7 @@ import { NotificationsButton, SearchButton, SettingsShortcut, UserMenu } from ".
 import { findActiveItem, NAV_SECTIONS } from "./nav-config";
 import { Sidebar, SidebarTrigger } from "./sidebar";
 import { SyncStatus } from "./sync-status";
+import { AutoBackup, RecoveryBanner } from "./data-safety";
 import { APP_LABEL } from "@/lib/version";
 import { ProspectJobProvider } from "@/components/prospecting/use-prospect-job";
 
@@ -51,7 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function PanelShell({ children }: { children: ReactNode }) {
-  const { db, storageError, status, loadError, mode } = useStore();
+  const { db, storageError, recovery, status, loadError, mode } = useStore();
   const pathname = usePathname();
   const enabled = useMotionEnabled();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -120,7 +121,9 @@ function PanelShell({ children }: { children: ReactNode }) {
                     Dados fictícios, salvos só neste navegador.
                   </p>
                 )}
-                {storageError && (
+                <RecoveryBanner />
+                <AutoBackup />
+                {storageError && !recovery && (
                   <p role="alert" className="mt-3 rounded-2xl border border-[rgba(217,103,123,0.4)] bg-[rgba(217,103,123,0.08)] px-4 py-2.5 text-[13px] text-ink">
                     {storageError}
                   </p>

@@ -36,7 +36,7 @@ Na ficha de um estabelecimento, os controles de geração afetam somente esse le
 
 O executável portátil é gerado em `release/Sellora-<major>.<minor>-Windows-x64.exe`. Abra por duplo clique; não exige Node.js nem servidor iniciado no terminal. Versão para Windows x64, com Electron 45.3 e servidor Next embutido. O pacote local não inclui arquivos `.env`. A pesquisa OSM continua exigindo internet. O WhatsApp abre no navegador padrão; o envio continua manual. As demos continuam com links locais: compartilhar com leads exige uma hospedagem pública.
 
-Os dados ficam no perfil local do aplicativo, separados do Opera e de outros navegadores; não sincronizam automaticamente. Use Configurações → exportar/restaurar JSON para transferir seus registros e manter backup. O executável pode ser movido, mas os dados permanecem no perfil do Windows. A porta local 3187 é fixa para preservar a origem do armazenamento; o servidor aceita apenas 127.0.0.1 e encerra com o aplicativo. Porta ocupada produz aviso em vez de abrir um serviço desconhecido. Uma segunda abertura traz a janela existente para frente.
+Os dados ficam no perfil local do aplicativo, separados do Opera e de outros navegadores; não sincronizam automaticamente. Configurações → Backups faz cópias automáticas e manuais do CRM e das demos em `%APPDATA%/sellora/backups`, com verificação de integridade e restauração confirmada (ver **Backups e recuperação**). Exportar JSON continua disponível para levar os registros a outro lugar. O executável pode ser movido, mas os dados permanecem no perfil do Windows. A porta local 3187 é fixa para preservar a origem do armazenamento; o servidor aceita apenas 127.0.0.1 e encerra com o aplicativo. Porta ocupada produz aviso em vez de abrir um serviço desconhecido. Uma segunda abertura traz a janela existente para frente.
 
 Para gerar novamente: `npm ci` e `npm run desktop:build`. Para executar o pacote web preparado durante desenvolvimento: `npm run desktop:start` depois do build desktop. `release/` e `.desktop-web/` são artefatos ignorados. O build desktop habilita standalone apenas nessa execução, preservando os comandos web atuais. O aplicativo não tem assinatura digital comercial; o Windows pode exibir aviso de editor desconhecido. Não há atualização automática.
 
@@ -79,7 +79,14 @@ Navegação compartilhada em **sidebar BranchedMenu**: Visão geral, Comercial e
 Tema **Premium Monochrome Dark**: estrutura em preto/grafite/cinza. Dashboards comerciais usam vermelho sofisticado e azul-aço, centralizados em `src/lib/visualization.ts`. Sucesso/concluído continua verde, atenção âmbar e atraso/erro vermelho de alerta. O Financeiro conserva integralmente sua paleta, com positivos verdes, negativos vermelhos e zero neutro. Layout e animações são mantidos.
 
 ## Modo demonstração (importante)
-Sem Supabase configurado, os dados ficam **apenas no `localStorage` deste navegador** (chave `sellora.db.v1`): não há backup, sincronização nem login. Os registros iniciais são **fictícios**, identificados nas informações de modo do perfil, rodapé e Configurações. O selo foi removido da sidebar e do drawer. Em Configurações › Sistema é possível exportar JSON, restaurar a demonstração ou **começar do zero** (o selo passa a "Dados locais"). Nenhum envio de mensagem, pagamento, publicação ou integração é simulado.
+Sem Supabase configurado, os dados ficam **apenas no `localStorage` deste navegador** (chave `sellora.db.v1`): não há sincronização nem login; os backups locais estão em Configurações › Backups. Os registros iniciais são **fictícios**, identificados nas informações de modo do perfil, rodapé e Configurações. O selo foi removido da sidebar e do drawer. Em Configurações › Sistema é possível exportar JSON, restaurar a demonstração ou **começar do zero** (o selo passa a "Dados locais"). Nenhum envio de mensagem, pagamento, publicação ou integração é simulado.
+
+## Backups e recuperação
+- **Onde:** `<perfil do app>/backups` no desktop (`%APPDATA%/sellora/backups` no Windows) ou `.sellora-backups/` no desenvolvimento (`SELLORA_BACKUP_DIR` muda o local). Cada backup é uma pasta com `crm.json`, `storage.json` (chaves `sellora*` do navegador, como o histórico da prospecção), `files/` (cópia de `<dados>`: sites V6, imagens, jobs e publicações; a pasta temporária `workspace` e arquivos de credencial ficam de fora) e `manifest.json` com tamanho e SHA-256 de cada arquivo. A pasta é gravada como `.partial` e só aparece na lista quando completa.
+- **Quando:** automático ao abrir o app e a cada 30 minutos com ele aberto, se vencido (padrão diário; mantém 14). Manual pelo botão. De segurança antes de restaurar um backup, restaurar a demonstração ou começar do zero; se esse backup falhar, a operação não acontece. Manuais nunca são apagados pelo app; de segurança, os 10 últimos.
+- **Restaurar (modo local):** confere a integridade, cria o backup de segurança, substitui o CRM, regrava as chaves do navegador e devolve só os arquivos de demos que faltam. Arquivo existente com conteúdo diferente é mantido e listado como conflito. No modo Supabase, use **Importar dados locais (JSON)** com o `crm.json`.
+- **Dados ilegíveis:** se `sellora.db.v1` não puder ser lido, o app não grava por cima. Guarda uma cópia em `sellora.db.v1.recovery.<data>`, abre vazio com a gravação pausada e oferece restaurar um backup, baixar o conteúdo original ou começar uma base nova.
+- As rotas `/api/backups` só respondem em `localhost`/`127.0.0.1`, exigem a mesma origem para gravar e, com Supabase, sessão válida.
 
 ## Modo Supabase (dados reais)
 Com `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` em `.env.local`, o painel exige login em `/entrar` (e-mail e senha) e grava no Postgres com RLS. Cada operação atualiza a tela na hora e envia ao servidor só o que mudou, numa transação (função `apply_changes`), depois de validar com Zod. Um aviso "Salvando…" aparece durante a gravação. Se ela falhar, uma faixa oferece **Tentar novamente** ou **Descartar**: nada se perde em silêncio. Dados de demonstração nunca vão ao banco. Em Configurações › Sistema há **Importar dados locais (JSON)**, que aceita só exports com dados reais e pede confirmação.
@@ -190,10 +197,11 @@ Peça ao agente `Use modernizar-sites-locais para analisar e modernizar https://
 O procedimento para incorporar novas instruções está em `docs/WORKFLOW.md` §3.
 
 ## Rodar localmente
-Requisitos verificados: Node 24.15 e npm 11.12 (Windows). Nenhuma variável de ambiente é necessária no modo demonstração. As variáveis do Supabase são lidas no build e no `dev`: reinicie o servidor depois de alterá-las.
+Requisitos verificados: Node 24.15 e npm 11.12 (Windows); Node 24.22 e npm 11.19 (macOS 13.4, só modo desenvolvimento). `npm run doctor` confere Node, dependências, Claude Code, Codex, navegador do QA, `.env.local` e pastas de dados, e diz como resolver o que faltar. Nenhuma variável de ambiente é necessária no modo demonstração. As variáveis do Supabase são lidas no build e no `dev`: reinicie o servidor depois de alterá-las.
 
 ```bash
-npm install
+npm ci
+npm run doctor     # diagnóstico do ambiente
 npm run dev        # http://localhost:3000
 npm run lint
 npm run typecheck

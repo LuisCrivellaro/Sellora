@@ -1,5 +1,12 @@
 # Histórico de atualizações do Sellora
 
+## Próxima atualização
+
+- Dados protegidos: se o CRM salvo no aparelho não puder ser lido (arquivo corrompido, versão diferente ou armazenamento bloqueado), o app não grava mais a demonstração por cima. Guarda uma cópia do conteúdo original, abre vazio, pausa a gravação e oferece restaurar um backup, baixar os dados originais ou começar uma base nova.
+- Backups em Configurações: automático (6 h, diário, semanal ou desligado), manual e de segurança antes de restaurar, restaurar a demonstração ou começar do zero. Cada backup leva o CRM, o histórico do navegador e os arquivos das demos, com SHA-256 por arquivo, verificação de integridade e restauração confirmada que nunca sobrescreve arquivos de demos existentes.
+- Tokens do `sellora.env` (Coolify, GitHub) passam a ser cifrados no próprio arquivo com a proteção do sistema (DPAPI no Windows, Keychain no macOS).
+- Claude Code do app Claude encontrado também no macOS; Codex e navegador do QA procurados nas instalações comuns. Novo `npm run doctor` mostra o que falta no computador e como resolver.
+
 ## 1.7 — 2026-11-16
 
 - Abordagem comercial: novo painel na ficha do lead e na revisão da demo, com rascunhos editáveis sem IA. O primeiro contato é curto, personalizado, sem link e termina com pergunta. Há respostas para lead interessado (com a demo aprovada e o aviso de conceito não oficial com imagens ilustrativas), indeciso e que recusou. As mensagens nunca afirmam que o negócio não tem site, só citam problemas do site verificados pela Prospecção IA e variam entre leads, inclusive do mesmo segmento. "Já enviei" registra o contato no CRM e conta na meta diária.

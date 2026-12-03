@@ -1,35 +1,19 @@
 import { spawn } from "node:child_process";
-import { access, readdir, stat, writeFile } from "node:fs/promises";
+import { stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { creationDraftSchema, type CreationDraft, type DemoTextProviderStatus } from "./creation";
+import { findClaude } from "./cli-locations.mjs";
 import { claudeSystemPrompt } from "./generation-prompts";
 
 const OUTPUT_LIMIT = 5_000_000;
 
-/** Procura o Claude Code: variável explícita, PATH, instalação nativa e a cópia que acompanha o app Claude para Windows. */
+/** Procura o Claude Code: variável explícita, PATH, instalação nativa, Homebrew e a cópia que acompanha o app Claude (Windows e macOS). */
 export async function claudeExecutable(): Promise<string> {
-  const filename = process.platform === "win32" ? "claude.exe" : "claude";
-  const candidates = process.env.SELLORA_CLAUDE_PATH ? [process.env.SELLORA_CLAUDE_PATH] : [];
-  candidates.push(...(process.env.PATH ?? "").split(path.delimiter).filter(Boolean).map((dir) => path.join(dir, filename)));
-  candidates.push(path.join(homedir(), ".local", "bin", filename));
-  if (process.platform === "win32" && process.env.APPDATA) {
-    const root = path.join(process.env.APPDATA, "Claude", "claude-code");
-    const bundled: { file: string; time: number }[] = [];
-    for (const version of await readdir(root).catch(() => [])) {
-      for (const build of await readdir(path.join(root, version)).catch(() => [])) {
-        const file = path.join(root, version, build, filename);
-        const info = await stat(file).catch(() => null);
-        if (info?.isFile()) bundled.push({ file, time: info.mtimeMs });
-      }
-    }
-    candidates.push(...bundled.sort((a, b) => b.time - a.time).map((item) => item.file));
-  }
-  for (const candidate of candidates) {
-    try { await access(candidate); if ((await stat(candidate)).size > 0) return candidate; } catch { /* next installed location */ }
-  }
-  throw new Error("Instale o Claude Code (ou o app Claude) e entre com sua conta Claude para usar os textos do Claude.");
+  const found = await findClaude();
+  if (found) return found.path;
+  throw new Error("Instale o Claude Code (ou o app Claude) e entre com sua conta Claude para usar os textos do Claude. Rode npm run doctor para ver onde ele foi procurado.");
 }
 
 /**
@@ -108,7 +92,7 @@ export async function claudeTextStatus(): Promise<DemoTextProviderStatus> {
   if (profile.error) return { available: false, profile: profile.kind, message: profile.error };
   try {
     const file = await claudeExecutable();
-    if (profile.dir && !(await stat(profile.dir).then((info) => info.isDirectory(), () => false))) {
+    if (profile.dir && !(await stat(/*turbopackIgnore: true*/ profile.dir).then((info) => info.isDirectory(), () => false))) {
       return { available: false, profile: profile.kind, message: "A pasta do perfil Claude dedicado às demos ainda não existe: faça o primeiro login nela.", setup: dedicatedLoginSteps(profile.dir, file) };
     }
     const { stdout } = await run(file, ["auth", "status"], homedir(), "", 20_000, childEnv(profile));

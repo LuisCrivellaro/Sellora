@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { navigationKind, parseUserConfig, USER_CONFIG_TEMPLATE } from "../../../desktop/policy.mjs";
+import { navigationKind, openUserConfig, parseUserConfig, sealUserConfig, SEALED_PREFIX, USER_CONFIG_TEMPLATE } from "../../../desktop/policy.mjs";
 it("configuração local do app aceita só chaves conhecidas e ignora vazias", () => {
   expect(parseUserConfig([
     "# comentário", "COOLIFY_API_URL = https://coolify.exemplo.com.br", 'SELLORA_DEMOS_GITHUB_REPO="dono/demos"', "COOLIFY_API_TOKEN=",
@@ -17,4 +17,38 @@ it("isola o aplicativo e recusa protocolos executáveis", () => {
   expect(navigationKind("http://127.0.0.1:3187/leads", "http://127.0.0.1:3187")).toBe("internal");
   expect(navigationKind("https://wa.me/5519999991234", "http://127.0.0.1:3187")).toBe("external");
   for (const url of ["javascript:alert(1)", "file:///C:/Windows", "https://user:pass@example.com", "http://evil.example"]) expect(navigationKind(url, "http://127.0.0.1:3187")).toBe("deny");
+});
+
+// Cifra de teste reversível (o app usa safeStorage: DPAPI no Windows, Keychain no macOS).
+const fakeEncrypt = (plain: string) => Buffer.from(`sealed:${plain}`, "utf8");
+const fakeDecrypt = (data: Buffer) => {
+  const text = data.toString("utf8");
+  if (!text.startsWith("sealed:")) throw new Error("cifra de outro computador");
+  return text.slice("sealed:".length);
+};
+
+it("cifra só os tokens preenchidos e preserva o resto do arquivo", () => {
+  const text = ["# comentário", "COOLIFY_API_URL=https://coolify.exemplo.com.br", "COOLIFY_API_TOKEN=tok-123", "SELLORA_DEMOS_GITHUB_TOKEN=", 'SELLORA_DEMOS_GITHUB_BRANCH="main"', "SELLORA_DEMOS_GITHUB_TOKEN = ghp_abc", ""].join("\r\n");
+  const { text: sealedText, sealed } = sealUserConfig(text, fakeEncrypt);
+  expect(sealed).toEqual(["COOLIFY_API_TOKEN", "SELLORA_DEMOS_GITHUB_TOKEN"]);
+  expect(sealedText).not.toContain("tok-123");
+  expect(sealedText).not.toContain("ghp_abc");
+  expect(sealedText).toContain("# comentário\r\nCOOLIFY_API_URL=https://coolify.exemplo.com.br\r\n");
+  expect(sealedText.split("\r\n")).toHaveLength(text.split("\r\n").length);
+  expect(sealedText).toContain(`COOLIFY_API_TOKEN=${SEALED_PREFIX}`);
+  expect(sealedText).toContain('SELLORA_DEMOS_GITHUB_BRANCH="main"');
+  // Segunda passada não cifra de novo.
+  expect(sealUserConfig(sealedText, fakeEncrypt).sealed).toEqual([]);
+  // Lido com o decifrador, os valores voltam iguais.
+  expect(openUserConfig(sealedText, fakeDecrypt)).toEqual({
+    values: { COOLIFY_API_URL: "https://coolify.exemplo.com.br", COOLIFY_API_TOKEN: "tok-123", SELLORA_DEMOS_GITHUB_BRANCH: "main", SELLORA_DEMOS_GITHUB_TOKEN: "ghp_abc" },
+    unreadable: [],
+  });
+});
+
+it("valor cifrado que não abre nunca vira token", () => {
+  const foreign = `COOLIFY_API_TOKEN=${SEALED_PREFIX}${Buffer.from("de-outra-maquina").toString("base64")}\nCOOLIFY_API_URL=https://x.example`;
+  expect(openUserConfig(foreign, fakeDecrypt)).toEqual({ values: { COOLIFY_API_URL: "https://x.example" }, unreadable: ["COOLIFY_API_TOKEN"] });
+  // Sem decifrador (cifra indisponível), o texto cifrado também não é usado.
+  expect(parseUserConfig(foreign)).toEqual({ COOLIFY_API_URL: "https://x.example" });
 });

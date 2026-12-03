@@ -23,6 +23,8 @@ import { formatDate } from "@/lib/dates";
 import { fieldErrors, packageSchema, profileSchema } from "@/lib/schemas";
 import type { Database, Density, MotionPreference, PackageConfig } from "@/lib/types";
 import { Money } from "@/components/ui/money";
+import { BackupsCard } from "@/components/settings/backups-card";
+import { createBackup } from "@/lib/backup/client";
 import { dashboardTone as tone } from "@/lib/visualization";
 
 const INTEGRATIONS = [
@@ -171,6 +173,16 @@ function SettingsPanel({ db }: { db: Database }) {
     if (Object.keys(errs).length) return;
     updateSettings({ packages: parsed, defaultProposalValidityDays: validity, defaultFollowUpDays: followUp, monthlyLeadTarget: target, defaultPaymentTerms: paymentTerms, entryPercent, defaultRevisions: revisions });
     notify({ kind: "success", title: "Preferências comerciais salvas", description: "Novas propostas usarão esses valores." });
+  };
+
+  /** Operações que apagam ou substituem dados só seguem depois de um backup de segurança gravado. */
+  const withSafetyBackup = async (action: () => void) => {
+    try {
+      await createBackup("safety");
+    } catch (error) {
+      return notify({ kind: "error", title: "Nada foi alterado", description: `O backup de segurança falhou: ${(error as Error).message}` });
+    }
+    action();
   };
 
   const download = () => {
@@ -441,6 +453,8 @@ function SettingsPanel({ db }: { db: Database }) {
               : "Os dados não saem deste navegador. Limpar o navegador apaga tudo; exporte antes se precisar de cópia."}
           </p>
         </DashboardCard>
+
+        <BackupsCard index={5} />
       </div>
 
       <ConfirmDialog
@@ -462,23 +476,23 @@ function SettingsPanel({ db }: { db: Database }) {
         open={confirm === "reset"}
         onOpenChange={(o) => !o && setConfirm(null)}
         title="Restaurar dados de demonstração?"
-        description="Todos os registros deste navegador serão substituídos pelos dados fictícios iniciais. Configurações são mantidas. Não pode ser desfeito."
+        description="Todos os registros deste navegador serão substituídos pelos dados fictícios iniciais. Configurações são mantidas. Antes, um backup de segurança é criado em Backups; se ele falhar, nada muda."
         confirmLabel="Restaurar demonstração"
-        onConfirm={() => {
+        onConfirm={() => void withSafetyBackup(() => {
           resetDemoData();
-          notify({ kind: "success", title: "Demonstração restaurada" });
-        }}
+          notify({ kind: "success", title: "Demonstração restaurada", description: "O estado anterior está no backup de segurança." });
+        })}
       />
       <ConfirmDialog
         open={confirm === "scratch"}
         onOpenChange={(o) => !o && setConfirm(null)}
         title="Apagar todos os registros?"
-        description="Leads, clientes, projetos, propostas, lançamentos e atividades serão apagados deste navegador, inclusive os fictícios. Configurações são mantidas. Exporte antes se precisar de cópia. Não pode ser desfeito."
+        description="Leads, clientes, projetos, propostas, lançamentos e atividades serão apagados deste navegador, inclusive os fictícios. Configurações são mantidas. Antes, um backup de segurança é criado em Backups; se ele falhar, nada é apagado."
         confirmLabel="Apagar e começar do zero"
-        onConfirm={() => {
+        onConfirm={() => void withSafetyBackup(() => {
           startFromScratch();
-          notify({ kind: "success", title: "Base limpa", description: "Agora só ficam os dados que você cadastrar." });
-        }}
+          notify({ kind: "success", title: "Base limpa", description: "Agora só ficam os dados que você cadastrar. O estado anterior está no backup de segurança." });
+        })}
       />
     </>
   );
