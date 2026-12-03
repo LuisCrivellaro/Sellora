@@ -213,6 +213,28 @@ export interface PackageConfig {
 export type MotionPreference = "system" | "full" | "reduced";
 export type Density = "confortavel" | "compacta";
 
+/** Origem de um aviso (Fase 1D). */
+export type NoticeKind = "next_action" | "activity_due" | "lead_follow_up" | "proposal_no_reply" | "project_late" | "generation_failed";
+/** Etapas em que já houve contato e cabe cadência de follow-up. */
+export type CadenceStage = "contatado" | "respondeu" | "diagnostico" | "proposta" | "negociacao";
+
+/** Regras de follow-up e avisos. Os avisos só lembram: nenhuma mensagem é enviada pelo app. */
+export interface FollowUpRules {
+  /** false = nenhum aviso até religar. */
+  enabled: boolean;
+  /** Silenciar até esta data (ISO); null = ativo. */
+  mutedUntil: string | null;
+  /** Dias desde o último contato para sugerir o próximo toque, por etapa. */
+  cadenceDays: Record<CadenceStage, number>;
+  /** Contatos na mesma etapa sem avanço antes de parar de sugerir e pedir uma decisão. */
+  maxTouches: number;
+  /** Nenhum toque sugerido antes disso desde o último contato (vale para cadência e propostas). */
+  minIntervalDays: number;
+  /** Proposta enviada sem resposta há N dias. */
+  proposalNoReplyDays: number;
+  kinds: Record<NoticeKind, boolean>;
+}
+
 export interface Settings {
   profile: { name: string; email: string; role: string };
   appearance: { motion: MotionPreference; density: Density };
@@ -234,6 +256,8 @@ export interface Settings {
    * movimentação líquida registrada, nunca presume saldo zero.
    */
   openingBalance: { amount: number; date: string } | null;
+  /** Cadência de follow-up e avisos (Configurações › Follow-ups e avisos). */
+  followUps: FollowUpRules;
 }
 
 export interface Database {

@@ -1,5 +1,6 @@
 import { DEFAULT_PROJECT_TASKS, LEAD_STAGES, PROJECT_STAGES } from "../constants";
 import { addDays } from "../dates";
+import { DEFAULT_FOLLOW_UP_RULES, followUpRulesComplete, normalizeFollowUpRules } from "../followups/rules";
 import type {
   Activity,
   ActivityType,
@@ -56,6 +57,7 @@ export const defaultSettings: Settings = {
   defaultRevisions: 2,
   monthlyLeadTarget: 30,
   openingBalance: null,
+  followUps: DEFAULT_FOLLOW_UP_RULES,
 };
 
 function rng(seed: number) {
@@ -142,9 +144,10 @@ function slug(s: string) {
 /** Completa campos criados depois (dados antigos do navegador ou do banco) sem perder o que já existe. */
 export function normalizeDatabase(db: Database): Database {
   const settings = { ...structuredClone(defaultSettings), ...db.settings };
+  settings.followUps = normalizeFollowUpRules(db.settings.followUps);
   const needsScope = db.proposals.some((p) => typeof p.scope !== "string");
   const needsDemo = db.leads.some((l) => l.demo === undefined);
-  const sameSettings = Object.keys(settings).every((k) => k in db.settings);
+  const sameSettings = Object.keys(settings).every((k) => k in db.settings) && followUpRulesComplete(db.settings.followUps);
   // Campos financeiros adicionados depois: dados salvos antes recebem o padrão neutro.
   const needsFinance =
     db.projects.some((p) => p.contractCancelledAt === undefined) ||

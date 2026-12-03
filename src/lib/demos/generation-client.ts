@@ -286,6 +286,23 @@ function initialize() {
   void refreshDemoGenerator();
 }
 
+let storedQueue: { raw: string | null; items: DemoQueueItem[] } = { raw: null, items: [] };
+const noItems: DemoQueueItem[] = [];
+function readStoredQueue(): DemoQueueItem[] {
+  let raw: string | null = null;
+  try { raw = window.localStorage.getItem(storageKey); } catch { return storedQueue.items; }
+  if (raw === storedQueue.raw) return storedQueue.items;
+  let items: DemoQueueItem[] = [];
+  try { const parsed = z.array(queueItemSchema).safeParse(JSON.parse(raw || "[]")); if (parsed.success) items = parsed.data; } catch { /* fila ilegível: sem itens */ }
+  storedQueue = { raw, items };
+  return items;
+}
+
+/** Itens da fila sem inicializar o gerador (sem rede, sem pausar nada): usado pelos avisos do cabeçalho. */
+export function useDemoQueueItems(): DemoQueueItem[] {
+  return useSyncExternalStore((listener) => { listeners.add(listener); return () => listeners.delete(listener); }, () => (loaded ? state.items : readStoredQueue()), () => noItems);
+}
+
 export function useDemoGenerator() {
   const snapshot = useSyncExternalStore((listener) => { listeners.add(listener); return () => listeners.delete(listener); }, () => state, () => initialState);
   useEffect(initialize, []);

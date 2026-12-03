@@ -24,6 +24,7 @@ import { fieldErrors, packageSchema, profileSchema } from "@/lib/schemas";
 import type { Database, Density, MotionPreference, PackageConfig } from "@/lib/types";
 import { Money } from "@/components/ui/money";
 import { BackupsCard } from "@/components/settings/backups-card";
+import { FollowUpRulesCard } from "@/components/settings/follow-up-rules-card";
 import { createBackup } from "@/lib/backup/client";
 import { dashboardTone as tone } from "@/lib/visualization";
 
@@ -348,6 +349,8 @@ function SettingsPanel({ db }: { db: Database }) {
             </div>
           </form>
         </DashboardCard>
+
+        <FollowUpRulesCard rules={db.settings.followUps} index={3} />
 
         <DashboardCard index={3} className="col-span-12 lg:col-span-7" title="Integrações" description={remote ? "Só o banco Supabase está conectado. Nada é simulado." : "Nenhuma integração está conectada. Nada é simulado."}>
           <ul className="flex flex-col divide-y divide-[var(--seam)]">
