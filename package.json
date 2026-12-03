@@ -14,6 +14,7 @@
     "desktop:build": "node desktop/build.mjs",
     "desktop:start": "electron desktop/main.mjs",
     "desktop:verify": "node desktop/verify.mjs",
+    "desktop:verify-security": "node desktop/verify-security.mjs",
     "release": "node scripts/release.mjs",
     "version:check": "node scripts/check-version.mjs",
     "test:version": "node --test scripts/check-version.test.mjs"

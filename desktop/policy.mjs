@@ -1,3 +1,24 @@
+/**
+ * Permissões do navegador que a janela pode usar: copiar texto (mensagens, fatos da auditoria) e tela cheia.
+ * Câmera, microfone, localização, notificações, leitura da área de transferência, dispositivos etc. ficam negados.
+ */
+export const ALLOWED_PERMISSIONS = new Set(["clipboard-sanitized-write", "fullscreen"]);
+
+/**
+ * Só páginas servidas neste computador recebem uma permissão da lista: o próprio app e o escritório
+ * 3D do Claw3D (outra porta em 127.0.0.1, em iframe, usa tela cheia). Conteúdo de fora (um iframe
+ * externo dentro de uma demo, por exemplo) não recebe nenhuma.
+ */
+export function permissionAllowed(permission, requestingUrl) {
+  if (!ALLOWED_PERMISSIONS.has(permission)) return false;
+  try {
+    const url = new URL(requestingUrl);
+    return url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost") && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 export function navigationKind(value, origin) {
   try {
     const url = new URL(value);

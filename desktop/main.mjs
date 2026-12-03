@@ -1,8 +1,8 @@
-import { app, BrowserWindow, dialog, safeStorage, shell, utilityProcess } from "electron";
+import { app, BrowserWindow, dialog, safeStorage, session, shell, utilityProcess } from "electron";
 import path from "node:path";
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { navigationKind, openUserConfig, sealUserConfig, USER_CONFIG_TEMPLATE } from "./policy.mjs";
+import { navigationKind, openUserConfig, permissionAllowed, sealUserConfig, USER_CONFIG_TEMPLATE } from "./policy.mjs";
 
 /**
  * Lê <userData>/sellora.env (cria o modelo na primeira vez). Variáveis já definidas no ambiente têm prioridade.
@@ -39,11 +39,39 @@ const appLabel = `Sellora ${version.major}.${version.minor}`;
 let office; // Escritório 3D (Claw3D + Sellora Gateway Adapter), opcional.
 let origin;
 let quitting = false;
+/** Janela do app. As regras de navegação, novas janelas e permissões valem para todas (web-contents-created e sessão). */
+function windowFor(url) {
+  const win = new BrowserWindow({ title: appLabel, width: 1440, height: 960, minWidth: 800, minHeight: 600, backgroundColor: "#111111", autoHideMenuBar: true, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, webviewTag: false, spellcheck: false } });
+  void win.loadURL(url);
+  return win;
+}
 const port = 3187; // Origem estável: localStorage não muda a cada execução.
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
+  /**
+   * Regras de navegação para TODO webContents (janelas, iframes e qualquer um criado depois), não só para a
+   * primeira janela: sair da origem local é recusado (inclusive por redirecionamento), links https abrem no
+   * navegador do sistema, novas janelas internas usam a mesma política e <webview> nunca é anexado.
+   */
+  app.on("web-contents-created", (_event, contents) => {
+    if (contents.getType() === "devtools") return;
+    const guard = (event, destination) => { if (origin && navigationKind(destination, origin) !== "internal") event.preventDefault(); };
+    contents.on("will-navigate", guard);
+    contents.on("will-redirect", guard);
+    contents.on("will-attach-webview", (event) => event.preventDefault());
+    contents.setWindowOpenHandler(({ url: destination }) => {
+      const kind = origin ? navigationKind(destination, origin) : "deny";
+      if (kind === "internal") windowFor(destination);
+      else if (kind === "external") void shell.openExternal(destination);
+      return { action: "deny" };
+    });
+  });
   app.on("second-instance", () => { const win = BrowserWindow.getAllWindows()[0]; if (win) { win.restore(); win.focus(); } });
   app.whenReady().then(async () => {
+    // Permissões: só as da lista (copiar texto, tela cheia) e só para páginas locais; dispositivos (USB, HID, serial) nunca.
+    session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => callback(permissionAllowed(permission, details?.requestingUrl || wc?.getURL() || "")));
+    session.defaultSession.setPermissionCheckHandler((wc, permission, requestingOrigin) => permissionAllowed(permission, requestingOrigin || wc?.getURL() || ""));
+    session.defaultSession.setDevicePermissionHandler(() => false);
     console.info("[sellora-desktop] iniciando servidor local");
     // Só os nomes das chaves vão ao log, nunca os valores.
     console.info(`[sellora-desktop] configuração local: ${loadUserConfig().join(", ") || "nenhuma chave preenchida"}`);
@@ -64,19 +92,6 @@ else {
         await new Promise(resolve => setTimeout(resolve, 300));
       }
       if (!ready) throw new Error("Não foi possível iniciar o servidor local.");
-      function windowFor(url) {
-        const win = new BrowserWindow({ title: appLabel, width: 1440, height: 960, minWidth: 800, minHeight: 600, backgroundColor: "#111111", autoHideMenuBar: true, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true } });
-        win.webContents.session.setPermissionRequestHandler((_wc, permission, callback) => callback(permission === "clipboard-sanitized-write" || permission === "fullscreen"));
-        win.webContents.on("will-navigate", (event, destination) => { if (navigationKind(destination, origin) !== "internal") event.preventDefault(); });
-        win.webContents.setWindowOpenHandler(({ url: destination }) => {
-          const kind = navigationKind(destination, origin);
-          if (kind === "internal") windowFor(destination);
-          else if (kind === "external") void shell.openExternal(destination);
-          return { action: "deny" };
-        });
-        void win.loadURL(url);
-        return win;
-      }
       windowFor(`${origin}/leads?aba=demos`);
       void startOffice(root, log);
     } catch (error) { dialog.showErrorBox("Não foi possível abrir o Sellora", error.code === "EADDRINUSE" ? `A porta ${port} está ocupada. Feche outra instância do Sellora ou o serviço nessa porta.` : error.message); app.quit(); }

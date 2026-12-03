@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { navigationKind, openUserConfig, parseUserConfig, sealUserConfig, SEALED_PREFIX, USER_CONFIG_TEMPLATE } from "../../../desktop/policy.mjs";
+import { readFileSync } from "node:fs";
+import { navigationKind, openUserConfig, parseUserConfig, permissionAllowed, sealUserConfig, SEALED_PREFIX, USER_CONFIG_TEMPLATE } from "../../../desktop/policy.mjs";
 it("configuração local do app aceita só chaves conhecidas e ignora vazias", () => {
   expect(parseUserConfig([
     "# comentário", "COOLIFY_API_URL = https://coolify.exemplo.com.br", 'SELLORA_DEMOS_GITHUB_REPO="dono/demos"', "COOLIFY_API_TOKEN=",
@@ -51,4 +52,31 @@ it("valor cifrado que não abre nunca vira token", () => {
   expect(openUserConfig(foreign, fakeDecrypt)).toEqual({ values: { COOLIFY_API_URL: "https://x.example" }, unreadable: ["COOLIFY_API_TOKEN"] });
   // Sem decifrador (cifra indisponível), o texto cifrado também não é usado.
   expect(parseUserConfig(foreign)).toEqual({ COOLIFY_API_URL: "https://x.example" });
+});
+
+it("permissões só da lista e só para páginas deste computador", () => {
+  expect(permissionAllowed("clipboard-sanitized-write", "http://127.0.0.1:3187/leads")).toBe(true);
+  // Escritório 3D (Claw3D) em outra porta local, dentro de iframe: tela cheia continua liberada.
+  expect(permissionAllowed("fullscreen", "http://127.0.0.1:3290/office")).toBe(true);
+  for (const permission of ["media", "geolocation", "notifications", "clipboard-read", "camera", "microphone", "midi", "openExternal", "hid", "serial", "usb"]) {
+    expect(permissionAllowed(permission, "http://127.0.0.1:3187/leads")).toBe(false);
+  }
+  // Conteúdo de fora (iframe externo numa demo) não recebe nada, nem da lista.
+  for (const url of ["https://www.youtube.com/embed/x", "http://evil.example", "http://user:pass@127.0.0.1:3187", "file:///C:/x.html", "", "não é url"]) {
+    expect(permissionAllowed("fullscreen", url)).toBe(false);
+  }
+});
+
+it("pacote desliga NODE_OPTIONS e --inspect e mantém ELECTRON_RUN_AS_NODE para a Cloud 3D", () => {
+  const builder = JSON.parse(readFileSync(new URL("../../../desktop/builder.json", import.meta.url), "utf8")) as { electronFuses: Record<string, boolean> };
+  expect(builder.electronFuses).toMatchObject({
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+    onlyLoadAppFromAsar: true,
+    grantFileProtocolExtraPrivileges: false,
+    // O launcher do Claw3D roda o próprio executável como Node (integrations/claw3d/launcher.mjs).
+    runAsNode: true,
+  });
+  const launcher = readFileSync(new URL("../../../integrations/claw3d/launcher.mjs", import.meta.url), "utf8");
+  expect(launcher).toContain("ELECTRON_RUN_AS_NODE");
 });

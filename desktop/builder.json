@@ -32,6 +32,16 @@
       ]
     }
   ],
+  "electronFuses": {
+    "runAsNode": true,
+    "enableCookieEncryption": false,
+    "enableNodeOptionsEnvironmentVariable": false,
+    "enableNodeCliInspectArguments": false,
+    "enableEmbeddedAsarIntegrityValidation": false,
+    "onlyLoadAppFromAsar": true,
+    "loadBrowserProcessSpecificV8Snapshot": false,
+    "grantFileProtocolExtraPrivileges": false
+  },
   "win": {
     "target": "portable",
     "artifactName": "Sellora-${version}-Windows-x64.exe",
