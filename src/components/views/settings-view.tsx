@@ -24,6 +24,7 @@ import { fieldErrors, packageSchema, profileSchema } from "@/lib/schemas";
 import type { Database, Density, MotionPreference, PackageConfig } from "@/lib/types";
 import { Money } from "@/components/ui/money";
 import { BackupsCard } from "@/components/settings/backups-card";
+import { HealthCard } from "@/components/settings/health-card";
 import { FollowUpRulesCard } from "@/components/settings/follow-up-rules-card";
 import { AiProvidersCard } from "@/components/settings/ai-providers-card";
 import { createBackup } from "@/lib/backup/client";
@@ -460,6 +461,7 @@ function SettingsPanel({ db }: { db: Database }) {
         </DashboardCard>
 
         <BackupsCard index={5} />
+        <HealthCard index={6} />
       </div>
 
       <ConfirmDialog
