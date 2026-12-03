@@ -16,6 +16,7 @@
 - Portfólio em Projetos: registre a autorização de cada cliente (data, como foi obtida, nome opcional e texto), capture a página do site no ar e baixe um index.html pronto para hospedagem gratuita com os sites autorizados.
 - Rentabilidade no Financeiro: receita, custos, lucro e margem realizados, previstos e estimados (com o saldo dos contratos e os custos de site ainda não lançados), por projeto, cliente e mês, em cinco períodos.
 - Backups: escolha quantos automáticos manter, veja o espaço ocupado e livre no disco (com aviso), filtre por tipo, baixe o CRM de um backup e saiba quando há pastas de backup interrompidas.
+- Registros técnicos locais (14 dias, sem segredos nem dados do CRM) para entender falhas de backup, auditoria, prospecção, publicação e Supabase.
 
 ## 1.7 — 2026-11-16
 
