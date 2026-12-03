@@ -4,7 +4,8 @@ import { mkdir, rm, readFile, writeFile, rename } from "node:fs/promises";
 import { serialize, deserialize } from "node:v8";
 import path from "node:path";
 import type { z } from "zod";
-import { ClaudeWriter, type ClaudeEffort, type ClaudeImage } from "../claude-server";
+import type { ClaudeEffort, ClaudeImage } from "../claude-server";
+import { openTextProvider, type TextSource } from "../../ai/registry";
 import { demoDataRoot, LocalCodex } from "../codex-server";
 import { normalizeCreativeText } from "../concepts";
 import type { DemoImageProvider, DemoTextProvider } from "../creation";
@@ -45,6 +46,8 @@ export interface V6Request {
   previous?: PreviousVersion | null;
   /** Modelo da biblioteca usado como ponto de partida de estrutura (Fase 1E). */
   base?: DemoBase | null;
+  /** Motor de texto (Fase 1F): Claude Code local (padrão) ou API da Anthropic com geração confirmada. */
+  text?: TextSource;
 }
 export interface V6Progress { phase: (text: string) => void; checkpoint?: () => Promise<void> }
 export interface V6Result { site: SiteRef; message: string; estimatedUsd: number | null; imageEngine: ImageEngine }
@@ -61,11 +64,18 @@ interface Writer {
   visualCode<T>(prompt: string, schema: z.ZodType<T>, effort: ClaudeEffort): Promise<T>;
   estimatedUsd: number;
   visualUsd: number;
+  engine: "local" | "cloud";
+  model: string;
+  costKind: "claude_code_estimate" | "api_usage";
 }
 
-/** Claude é o único autor de texto, design e código do V6. O Codex fica só com as imagens. */
-async function openWriter(workspace: string, instructions: string, budget: { calls: number; visualCalls: number; visualLimit: number }): Promise<Writer> {
-  const claude = await ClaudeWriter.forDemos(workspace, instructions, "v6-system-prompt.md");
+/**
+ * Claude é o único autor de texto, design e código do V6 (pelo Claude Code local ou pela API, conforme a fonte).
+ * O Codex fica só com as imagens.
+ */
+async function openWriter(workspace: string, instructions: string, budget: { calls: number; visualCalls: number; visualLimit: number }, source: TextSource): Promise<Writer> {
+  const opened = await openTextProvider(source, workspace, instructions, "v6-system-prompt.md");
+  const claude = opened.provider;
   let visualUsd = 0;
   const visualBudget = () => {
     if (budget.visualCalls >= budget.visualLimit) throw new Error("Limite de chamadas da revisão visual atingido.");
@@ -85,6 +95,7 @@ async function openWriter(workspace: string, instructions: string, budget: { cal
     visualCode: (prompt, schema, effort) => { visualBudget(); return measured(() => claude.structured(prompt, schema, effort)); },
     get estimatedUsd() { return Math.round(claude.estimatedUsd * 10_000) / 10_000; },
     get visualUsd() { return Math.round(visualUsd * 10_000) / 10_000; },
+    engine: opened.engine, model: opened.model, costKind: opened.costKind,
   };
 }
 
@@ -296,7 +307,7 @@ export async function generateV6(jobId: string, request: V6Request, progress: V6
     const maxImages = imageLimit();
     const briefSchema = siteBriefSchemaFor(maxImages);
     images = await timed("conexoes", () => resolveImageEngine(workspace));
-    writer = await timed("conexoes", () => openWriter(workspace, v6SystemPrompt(guide), budget));
+    writer = await timed("conexoes", () => openWriter(workspace, v6SystemPrompt(guide), budget, request.text ?? { engine: "local" }));
 
     // ETAPAS 2 a 5 — análise comercial, direção de arte, originalidade e planejamento (revalidados após cada revisão).
     const adjust: Adjustments = request.adjustments?.length ? { requests: request.adjustments, previous: request.previous ?? null } : NO_ADJUSTMENTS;
@@ -455,7 +466,7 @@ export async function generateV6(jobId: string, request: V6Request, progress: V6
     };
     const visualUsd = Math.round((saved.visualUsd ?? 0) * 10_000) / 10_000;
     const diagnostics = {
-      generator: "v6", text: { provider: "claude", calls: saved.calls + budget.calls, estimatedUsd: Math.max(0, Math.round((writer.estimatedUsd - writer.visualUsd) * 10_000) / 10_000) },
+      generator: "v6", text: { provider: "claude", engine: writer.engine, model: writer.model, costKind: writer.costKind, calls: saved.calls + budget.calls, estimatedUsd: Math.max(0, Math.round((writer.estimatedUsd - writer.visualUsd) * 10_000) / 10_000) },
       visualReview: { calls: saved.visualCalls ?? 0, estimatedUsd: visualUsd, limitRounds: visualRounds, status: visual.status, initial: visual.initial, final: visual.final, history: visual.history },
       totalEstimatedUsd: writer.estimatedUsd,
       images: { engine: images.engine, note: images.note ?? null, generated: assets.filter((asset) => asset.source === "codex").length, limit: maxImages, files: assets.map((asset) => ({ id: asset.id, path: asset.path, source: asset.source, width: asset.width, height: asset.height, bytes: asset.data.length, sha256: sha256(asset.data), error: asset.error ?? null })) },
@@ -470,7 +481,7 @@ export async function generateV6(jobId: string, request: V6Request, progress: V6
       "qa.json": JSON.stringify({ ...qa, viewports: qa.viewports, imageEngine: images.engine, imageNote: images.note ?? null, checks: checked.checks, critical: [] }, null, 2),
       ...(visual.status !== "disabled" && visual.status !== "visual_review_unavailable" ? { "visual-review.json": JSON.stringify(visual, null, 2) } : {}),
       "diagnostics.json": JSON.stringify(diagnostics, null, 2),
-      "site.json": JSON.stringify({ businessName: business.name, city: business.city, uf: business.uf, generator: "v6", textProvider: "claude", createdAt: new Date().toISOString() }, null, 2),
+      "site.json": JSON.stringify({ businessName: business.name, city: business.city, uf: business.uf, generator: "v6", textProvider: "claude", textEngine: writer.engine, createdAt: new Date().toISOString() }, null, 2),
       ...checked.shots,
     });
     const site = siteRefSchema.parse({

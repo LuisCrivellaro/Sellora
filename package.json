@@ -18,6 +18,7 @@
     "test:version": "node --test scripts/check-version.test.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react": "^1.1.10",
     "@supabase/ssr": "^0.12.7",

@@ -8,7 +8,7 @@ import { DashboardCard } from "@/components/ui/card";
 import { SearchInput } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { useStore } from "@/lib/data/store";
-import { canGenerateDemos, cancelDemoGeneration, enqueueDemoGeneration, pauseDemoGeneration, retryDemoPreparation, useDemoGenerator } from "@/lib/demos/generation-client";
+import { canGenerateDemos, cancelDemoGeneration, enqueueDemoGeneration, pauseDemoGeneration, retryDemoPreparation, textEngineOf, useDemoGenerator } from "@/lib/demos/generation-client";
 import { sendPreparationState } from "@/lib/demos/send-preparation";
 import { matchesQuery } from "@/lib/utils";
 import { archetypeMeta, findModel, libraryModels } from "@/lib/demos/library";
@@ -48,7 +48,9 @@ export function DemoGenerationWorkspace({ onReview }: { onReview: (id: string) =
         <Button size="sm" variant="secondary" disabled={blocked || !selectedIds.length || !canGenerateDemos(generator)} onClick={() => {
           enqueueDemoGeneration(selectedIds, { prepareForSend: true, base });
           setSelected([]);
-          notify({ kind: "success", title: "Preparação automática iniciada", description: "Gerar → revisar → publicar no Coolify configurado → preparar mensagem. O envio é manual." });
+          notify(textEngineOf(generator) === "cloud"
+            ? { kind: "success", title: "Aguardando confirmação do custo", description: "Nuvem escolhida: confirme cada geração no painel do gerador antes de qualquer chamada paga." }
+            : { kind: "success", title: "Preparação automática iniciada", description: "Gerar → revisar → publicar no Coolify configurado → preparar mensagem. O envio é manual." });
         }}>Gerar e preparar envio ({selectedIds.length})</Button>
       </div>
       <ul aria-label="Leads disponíveis para demos" className="grid max-h-60 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">{leads.map((lead) => <li key={lead.id}><label className="flex items-start gap-2 rounded-lg border border-seam p-2 text-xs text-ink-soft"><input type="checkbox" checked={selected.includes(lead.id)} onChange={(event) => setSelected((ids) => event.target.checked ? [...ids, lead.id] : ids.filter((id) => id !== lead.id))} /><span>{lead.name}<span className="block text-ink-faint">{lead.city} · {lead.demo ? "Já tem demo; será preservada até concluir a nova" : "Sem demo"}</span></span></label></li>)}</ul>
@@ -62,7 +64,7 @@ export function DemoGenerationWorkspace({ onReview }: { onReview: (id: string) =
       return <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-seam p-3">
         <div className="min-w-0 basis-full sm:basis-0 sm:flex-1"><h3 className="text-sm font-semibold text-ink">{lead?.name ?? "Lead removido"}</h3><p className="text-xs text-ink-soft">{labels[item.status]} · {item.phase}</p>{item.base && <p className="mt-0.5 text-xs text-ink-faint">Base: {item.base.label}</p>}{item.prepareForSend && <p className="mt-1 text-xs text-ink-soft">Preparação automática{item.status === "completed" && lead?.demo ? ` · ${sendPreparationState(lead.demo, lead.phone)}` : " · envio manual"}</p>}{item.error && <p role="alert" className="text-xs text-warn">{item.error}</p>}</div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          {["paused", "failed", "cancelled"].includes(item.status) && !item.preparationRevision && <Button size="sm" variant="secondary" disabled={blocked || !lead || pausing || !canGenerateDemos(generator)} onClick={() => enqueueDemoGeneration([item.leadId])}>{item.status === "paused" ? "Iniciar / retomar" : "Tentar novamente"}</Button>}
+          {["paused", "failed", "cancelled"].includes(item.status) && !item.preparationRevision && !item.awaitingCost && <Button size="sm" variant="secondary" disabled={blocked || !lead || pausing || !canGenerateDemos(generator)} onClick={() => enqueueDemoGeneration([item.leadId])}>{item.status === "paused" ? "Iniciar / retomar" : "Tentar novamente"}</Button>}
           {item.preparationRevision && item.status === "paused" && <Button size="sm" variant="secondary" disabled={blocked || pausing} onClick={() => enqueueDemoGeneration([item.leadId])}>Retomar preparação</Button>}
           {item.preparationRevision && ["completed", "failed", "cancelled"].includes(item.status) && item.preparationStatus !== "ready" && <Button size="sm" variant="secondary" disabled={blocked || pausing || !lead} onClick={() => retryDemoPreparation(item.leadId)}>Tentar preparar envio</Button>}
           {lead?.demo && <Button size="sm" variant="ghost" onClick={() => onReview(lead.id)}>Abrir demo e mensagem</Button>}

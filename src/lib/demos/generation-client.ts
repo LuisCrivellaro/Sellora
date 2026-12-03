@@ -11,6 +11,7 @@ import { approvedConcepts } from "./concepts";
 import { demoDesigns } from "./designs";
 import { prepareDemoForSend } from "./send-preparation-client";
 import { demoBaseSchema, type DemoBase } from "./v6/base";
+import { cloudConfirmationSchema, textEngineSchema, type TextEngine } from "../ai/settings";
 
 const queueItemSchema = z.object({
   leadId: z.string(), id: z.uuid(), status: z.enum(["queued", "running", "paused", "cancelled", "completed", "failed"]),
@@ -28,6 +29,12 @@ const queueItemSchema = z.object({
   preparationStatus: z.enum(["ready", "needs_review", "awaiting_publication"]).optional(),
   /** Modelo da biblioteca escolhido como ponto de partida (Fase 1E). */
   base: demoBaseSchema.optional(),
+  /** Motor de texto fixado ao entrar na fila (Fase 1F). Ausente = local. */
+  textEngine: textEngineSchema.optional(),
+  /** Confirmação explícita do custo desta geração na nuvem. Cada nova tentativa exige outra. */
+  cloud: cloudConfirmationSchema.optional(),
+  /** Item da nuvem parado até o administrador confirmar o custo (ou escolher gerar localmente). */
+  awaitingCost: z.boolean().optional(),
 });
 export type DemoQueueItem = z.infer<typeof queueItemSchema>;
 interface GeneratorState { connection: DemoGenerationStatus | null; items: DemoQueueItem[]; textProvider: DemoTextProvider; imageProvider: DemoImageProvider; pausingIds: string[] }
@@ -62,13 +69,50 @@ export function setDemoTextProvider(textProvider: DemoTextProvider) {
  * bloqueia (sem Codex entra a composição SVG gratuita, marcada para revisão).
  */
 export function canGenerateDemos(snapshot: Pick<GeneratorState, "connection">): boolean {
-  return !!snapshot.connection?.claude?.available;
+  return textEngineOf(snapshot) === "cloud" ? !!snapshot.connection?.cloud?.ready : !!snapshot.connection?.claude?.available;
+}
+
+/** Motor escolhido em Configurações › Provedores de IA. Sem status carregado, local (nunca gasta por engano). */
+export function textEngineOf(snapshot: Pick<GeneratorState, "connection">): TextEngine {
+  return snapshot.connection?.cloud?.preferences.textEngine === "cloud" ? "cloud" : "local";
+}
+
+/** Item da nuvem sem confirmação não entra na fila: fica parado aguardando a confirmação do custo. */
+function gateCloud(item: DemoQueueItem): DemoQueueItem {
+  if (item.textEngine !== "cloud" || item.cloud || item.status !== "queued") return item;
+  return { ...item, status: "paused", resumeStatus: "queued", awaitingCost: true, phase: "Aguardando confirmação do custo (nuvem)", error: null };
+}
+
+/** Confirma o custo das gerações na nuvem indicadas: cada uma pode gastar até o teto por geração atual. */
+export function confirmCloudGenerations(ids: string[]) {
+  const cloud = state.connection?.cloud;
+  const maxUsd = cloud?.preferences.perGenerationCapUsd;
+  if (!cloud?.ready || maxUsd == null) return;
+  const confirmedAt = new Date().toISOString();
+  set({ ...state, items: state.items.map((item) => ids.includes(item.id) && item.awaitingCost
+    ? { ...item, awaitingCost: false, status: "queued", phase: "Na fila de geração (custo confirmado)", error: null, cloud: { id: crypto.randomUUID(), model: cloud.preferences.cloudModel, maxUsd, confirmedAt } } : item) });
+  void pump();
+}
+
+/** Troca para o Claude Code local (assinatura) as gerações que aguardavam confirmação da nuvem. */
+export function generateLocallyInstead(ids: string[]) {
+  set({ ...state, items: state.items.map((item) => ids.includes(item.id) && item.awaitingCost
+    ? { ...item, awaitingCost: false, textEngine: "local", cloud: undefined, status: "queued", phase: "Na fila de geração", error: null } : item) });
+  void pump();
+}
+
+/** Desiste das gerações na nuvem não confirmadas (nada foi gasto nem enviado ao servidor). */
+export function discardAwaitingCost(ids: string[]) {
+  set({ ...state, items: state.items.map((item) => ids.includes(item.id) && item.awaitingCost
+    ? { ...item, awaitingCost: false, status: "cancelled", phase: "Geração na nuvem não confirmada", error: null } : item) });
 }
 function update(id: string, changes: Partial<DemoQueueItem>) {
   set({ ...state, items: state.items.map((item) => item.id === id ? { ...item, ...changes } : item) });
 }
 
 export async function refreshDemoGenerator() {
+  // Antes de carregar a fila, um set() regravaria a fila salva como vazia.
+  if (!loaded) return;
   try {
     const response = await fetch("/api/demos/generator", { cache: "no-store" });
     const data = await response.json();
@@ -118,7 +162,7 @@ async function run(item: DemoQueueItem) {
       item = { ...item, expectedRevision: demoRevision(lead.demo), expectedBusiness: JSON.stringify(business) };
       update(item.id, { expectedRevision: item.expectedRevision, expectedBusiness: item.expectedBusiness });
     }
-    const response = await fetch("/api/demos/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id, business: publicContext, history, textProvider: "claude", imageProvider: "codex", generator: "v6", phone: business.phone ?? "", leadId: item.leadId, adjustments, previous, ...(item.base ? { base: item.base } : {}) }) });
+    const response = await fetch("/api/demos/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id, business: publicContext, history, textProvider: "claude", imageProvider: "codex", generator: "v6", phone: business.phone ?? "", leadId: item.leadId, adjustments, previous, ...(item.base ? { base: item.base } : {}), textEngine: item.textEngine ?? "local", ...(item.cloud ? { cloud: item.cloud } : {}) }) });
     if (response.status === 429) { await delay(3000); return false; }
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Não foi possível iniciar a geração.");
@@ -196,7 +240,8 @@ async function pump() {
       processing = { id: item.id, done: operation };
       try { await operation; }
       catch (error) {
-        if (!isStopped(item.id)) update(item.id, { status: "failed", phase: item.preparationRevision ? "Preparação pendente; demo preservada" : "Geração pendente", error: error instanceof Error ? error.message : "Falha na geração." });
+        // Na nuvem, a confirmação vale para uma tentativa: tentar de novo pede outra confirmação de custo.
+        if (!isStopped(item.id)) update(item.id, { status: "failed", phase: item.preparationRevision ? "Preparação pendente; demo preservada" : "Geração pendente", error: error instanceof Error ? error.message : "Falha na geração.", ...(item.textEngine === "cloud" && !item.preparationRevision ? { cloud: undefined } : {}) });
       }
       finally { processing = undefined; }
       item = state.items.find((item) => item.status === "queued" || item.status === "running");
@@ -213,7 +258,7 @@ export function enqueueDemoGeneration(leadIds: string[], options: { start?: bool
     const additions: DemoQueueItem[] = ids.map((leadId) => {
       const saved = state.items.find((item) => item.leadId === leadId && item.status === "failed" && item.recoverable);
       return saved ? { ...saved, prepareForSend: options.prepareForSend ?? saved.prepareForSend, status: "paused", resumeStatus: "queued", phase: "Etapas salvas; aguardando início manual", error: null }
-        : withBase({ leadId, id: crypto.randomUUID(), status: "paused", resumeStatus: "queued", phase: "Aguardando início manual", error: null, expectedRevision: null, textProvider: state.textProvider, imageProvider: state.imageProvider, prepareForSend: options.prepareForSend });
+        : withBase({ leadId, id: crypto.randomUUID(), status: "paused", resumeStatus: "queued", phase: "Aguardando início manual", error: null, expectedRevision: null, textProvider: state.textProvider, imageProvider: state.imageProvider, textEngine: textEngineOf(state), prepareForSend: options.prepareForSend });
     });
     set({ ...state, items: [...state.items.filter((item) => !ids.includes(item.leadId)), ...additions] });
     return;
@@ -228,8 +273,8 @@ export function enqueueDemoGeneration(leadIds: string[], options: { start?: bool
     // Falha recuperável do V6: o mesmo id retoma do checkpoint no servidor (não refaz briefing, código nem imagem).
     const failed = state.items.find((item) => item.leadId === leadId && item.status === "failed" && item.recoverable);
     return failed ? { ...failed, prepareForSend: options.prepareForSend ?? failed.prepareForSend, status: "queued" as const, phase: "Retomando das etapas salvas", error: null, recoverable: false }
-      : withBase({ leadId, id: crypto.randomUUID(), status: "queued", phase: "Na fila de geração", error: null, expectedRevision: null, textProvider: state.textProvider, imageProvider: state.imageProvider, prepareForSend: options.prepareForSend });
-  });
+      : withBase({ leadId, id: crypto.randomUUID(), status: "queued", phase: "Na fila de geração", error: null, expectedRevision: null, textProvider: state.textProvider, imageProvider: state.imageProvider, textEngine: textEngineOf(state), prepareForSend: options.prepareForSend });
+  }).map(gateCloud);
   set({ ...state, items: [...pending, ...additions] });
   void pump();
 }

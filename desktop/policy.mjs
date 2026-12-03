@@ -13,7 +13,7 @@ export function navigationKind(value, origin) {
  * O pacote não leva .env; este arquivo fica no perfil do Windows, fora do Git e do instalador.
  * Só chaves conhecidas são aceitas: nada de PATH, NODE_OPTIONS ou outras variáveis que mudem o runtime.
  */
-export const USER_CONFIG_KEYS = /^(COOLIFY_[A-Z_]+|SELLORA_DEMOS_[A-Z_]+|SELLORA_CLAW3D_DIR|SELLORA_CLAUDE_(PATH|MODEL)|SELLORA_CODEX_PATH|SELLORA_DEMO_CLAUDE_CONFIG_DIR|SELLORA_DEMO_MAX_IMAGES|SELLORA_DEMO_VISUAL_REVIEW_ROUNDS)$/;
+export const USER_CONFIG_KEYS = /^(COOLIFY_[A-Z_]+|SELLORA_DEMOS_[A-Z_]+|SELLORA_CLAW3D_DIR|SELLORA_CLAUDE_(PATH|MODEL)|SELLORA_CODEX_PATH|SELLORA_DEMO_CLAUDE_CONFIG_DIR|SELLORA_DEMO_MAX_IMAGES|SELLORA_DEMO_VISUAL_REVIEW_ROUNDS|SELLORA_ANTHROPIC_API_KEY)$/;
 
 /** Chaves cujo valor é segredo: ficam cifradas no arquivo (safeStorage do Electron: DPAPI no Windows, Keychain no macOS). */
 export const SECRET_KEYS = /(_TOKEN|_SECRET|_PASSWORD|_API_KEY)$/;
@@ -106,4 +106,9 @@ SELLORA_DEMO_CLAUDE_CONFIG_DIR=
 SELLORA_DEMO_MAX_IMAGES=3
 # Rodadas da revisão de impacto visual (0 a 3; padrão 2; 0 desliga). Cada rodada = 1 correção + 1 avaliação no Claude.
 # SELLORA_DEMO_VISUAL_REVIEW_ROUNDS=2
+
+# Opcional e PAGO POR USO: chave da API da Anthropic para gerar textos das demos na nuvem.
+# Vazio = só o Claude Code local (padrão). Com a chave, a nuvem continua desligada até você definir os tetos de gasto
+# em Configurações › Provedores de IA, ligar a nuvem e confirmar cada geração. A chave é cifrada ao abrir o app.
+# SELLORA_ANTHROPIC_API_KEY=
 `;

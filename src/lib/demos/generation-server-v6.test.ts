@@ -63,3 +63,40 @@ it("modelo da biblioteca (base) chega ao gerador V6 sem virar ajuste", async () 
   await settle(req.id);
   expect(v6.generateV6.mock.calls[0][1]).toMatchObject({ base, adjustments: undefined, previous: undefined });
 });
+
+it("nuvem: sem confirmação nada começa; confirmada, a fonte de texto chega ao V6; nova tentativa exige nova confirmação", async () => {
+  const { writeAiPreferences, CloudBudgetError } = await import("../ai/store");
+  const key = `sk-ant-teste-${"x".repeat(32)}`;
+  process.env.SELLORA_ANTHROPIC_API_KEY = key;
+  try {
+    await writeAiPreferences({ textEngine: "cloud", cloudModel: "claude-sonnet-5-5", monthlyCapUsd: 10, perGenerationCapUsd: 2 });
+    const unconfirmed = { ...request("claude"), textEngine: "cloud" as const };
+    await expect(startDemoGeneration(unconfirmed)).rejects.toBeInstanceOf(CloudBudgetError);
+    expect(await getDemoGenerationJob(unconfirmed.id)).toBeNull();
+    expect(v6.generateV6).not.toHaveBeenCalled();
+
+    const cloud = { id: randomUUID(), model: "claude-sonnet-5-5" as const, maxUsd: 2, confirmedAt: new Date().toISOString() };
+    v6.generateV6.mockRejectedValueOnce(new V6GenerationError("Teto atingido.", true));
+    const req = { ...request("claude"), textEngine: "cloud" as const, cloud };
+    const job = await startDemoGeneration(req);
+    expect(job.textEngine).toBe("cloud");
+    expect(await settle(req.id)).toMatchObject({ status: "failed", recoverable: true });
+    expect(v6.generateV6.mock.calls[0][1].text).toEqual({ engine: "cloud", jobId: req.id, confirmation: cloud });
+
+    await expect(startDemoGeneration({ ...req, cloud: undefined })).rejects.toBeInstanceOf(CloudBudgetError);
+    v6.generateV6.mockResolvedValueOnce({ site, message: "Olá! Demonstração não oficial.", estimatedUsd: 0.3, imageEngine: "codex" });
+    const renewed = { ...cloud, id: randomUUID() };
+    await startDemoGeneration({ ...req, cloud: renewed });
+    expect(await settle(req.id)).toMatchObject({ status: "completed" });
+    expect(v6.generateV6.mock.calls[1][1].text).toEqual({ engine: "cloud", jobId: req.id, confirmation: renewed });
+  } finally { delete process.env.SELLORA_ANTHROPIC_API_KEY; }
+});
+
+it("sem motor informado, a geração é local", async () => {
+  v6.generateV6.mockResolvedValue({ site, message: "Olá! Demonstração não oficial.", estimatedUsd: 0.2, imageEngine: "codex" });
+  const req = request("claude");
+  const job = await startDemoGeneration(req);
+  expect(job.textEngine).toBe("local");
+  await settle(req.id);
+  expect(v6.generateV6.mock.calls[0][1].text).toEqual({ engine: "local" });
+});

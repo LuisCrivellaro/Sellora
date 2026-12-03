@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CloudStatus } from "../ai/settings";
 import { siteRefSchema, visualIdentitySchema } from "./v6/schema";
 
 const copy = (max: number) => z.string().trim().min(3).max(max);
@@ -100,6 +101,8 @@ export interface DemoGenerationStatus {
   message: string;
   /** Conta Claude no Claude Code local, usada para direção e textos quando escolhida. */
   claude?: DemoTextProviderStatus;
+  /** Nuvem opcional (API da Anthropic, Fase 1F): preferências, tetos, gasto e bloqueios. Nunca a chave. */
+  cloud?: CloudStatus;
 }
 
 export interface DemoGenerationJob {
@@ -113,8 +116,10 @@ export interface DemoGenerationJob {
   events?: { at: string; phase: string }[];
   startedAt?: string;
   finishedAt?: string;
-  /** Consumo estimado pelo Claude Code em dólares equivalentes de API. No plano de assinatura, sai da cota do plano. */
+  /** Local: consumo estimado pelo Claude Code em dólares equivalentes de API (sai da cota do plano). Nuvem: custo real cobrado pela API. */
   textEstimatedUsd?: number | null;
+  /** Motor de texto (Fase 1F). Ausente em registros antigos = local. */
+  textEngine?: "local" | "cloud";
   status: "running" | "paused" | "cancelled" | "completed" | "failed";
   /** V6: falha com etapas salvas no checkpoint; "Tentar novamente" retoma o mesmo trabalho sem refazer o que já foi feito. */
   recoverable?: boolean;
