@@ -22,6 +22,7 @@
 - Testes de ponta a ponta no navegador (`npm run test:e2e`): Home, cadastro de lead, pipeline, rentabilidade e backup manual, no computador e no celular, com dados temporários que nunca tocam o CRM real.
 - Bloqueio do app opcional em Configurações: PIN ao abrir e depois de um tempo sem uso, "Bloquear agora" no menu do usuário, espera crescente depois de 5 PINs errados. O PIN não é guardado (só um hash) e o bloqueio não cifra os dados, como a tela avisa.
 - Aplicativo Windows mais fechado: nenhuma janela sai do app nem por redirecionamento, permissões além de copiar texto e tela cheia ficam negadas e o executável não aceita mais `NODE_OPTIONS`, `--inspect` nem ser usado como Node (`ELECTRON_RUN_AS_NODE`).
+- Electron atualizado para 45.6.1 (correções de segurança do Chromium 156 e do V8).
 - Escritório 3D roda em processos utilitários do Electron e não recebe mais os tokens do `sellora.env` nem chaves de IA ou do Supabase.
 
 ## 1.7 — 2026-11-16
