@@ -40,7 +40,7 @@ export function DemoGeneratorStatus({ leadId }: { leadId?: string }) {
   return <div className="mb-3 space-y-2 rounded-xl border border-seam p-3 text-[12px] leading-relaxed text-ink-soft">
     {status && <p role="status" className="font-semibold">{status}</p>}
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <span><span className="font-semibold">Textos, design e código</span> · {engine === "cloud" ? `API da Anthropic, ${cloudModel} (nuvem, paga por uso)` : `Claude${profile ? ` (${profile})` : ""}`} <Link href="/configuracoes#provedores-ia" className="rounded text-interactive hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Provedores</Link></span>
+      <span><span className="font-semibold">Textos, design e código</span> · {engine === "cloud" ? `API da Anthropic, ${cloudModel} (nuvem, paga por uso)` : `Claude${profile ? ` (${profile})` : ""}`} <Link href="/configuracoes#provedores-ia" className="rounded text-interactive underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Provedores</Link></span>
       <span><span className="font-semibold">Imagens</span> · Codex da sua conta ChatGPT; sem ele, composição gráfica gratuita</span>
     </div>
     {!connection && <p>Verificando conexões do gerador…</p>}

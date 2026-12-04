@@ -88,8 +88,8 @@ export function HomeView() {
                 <Link href={item.href}>{item.label}</Link>
                 <span className="home-indicator-base">{item.base}</span>
               </dt>
-              <dd className="tnum">{item.value}</dd>
-              <p>{item.hint}</p>
+              <dd className="home-indicator-value tnum">{item.value}</dd>
+              <dd className="home-indicator-hint">{item.hint}</dd>
             </div>
           ))}
         </dl>

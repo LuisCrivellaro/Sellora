@@ -50,19 +50,22 @@ export function NotificationsButton() {
   const unseen = view?.unseen ?? 0;
   const urgent = view?.urgent ?? 0;
   const hidden = (view?.snoozed ?? 0) + (view?.dismissed ?? 0);
-  const label = unseen ? `Avisos: ${unseen} novo${unseen === 1 ? "" : "s"}` : urgent ? `Avisos: ${urgent} vencido${urgent === 1 ? "" : "s"}` : "Avisos";
+  const badge = unseen > 99 ? "99+" : String(unseen);
+  const label = unseen ? `Avisos: ${badge} novo${unseen === 1 ? "" : "s"}` : urgent ? `Avisos: ${urgent} vencido${urgent === 1 ? "" : "s"}` : "Avisos";
   const onOpenChange = (open: boolean) => { if (open && view) markNoticesSeen(view.active.map((n) => n.key)); };
   const reactivate = () => db && updateSettings({ followUps: { ...db.settings.followUps, enabled: true, mutedUntil: null } });
 
   return (
     <Popover
+      label="Avisos"
+      focusPanel
       className="w-[min(380px,calc(100vw-24px))]"
       onOpenChange={onOpenChange}
       trigger={
         <button type="button" className={cn(circleBtn, "relative")} aria-label={label}>
           {data?.muted.muted ? <BellOff className="size-[18px]" strokeWidth={1.8} aria-hidden /> : <Bell className="size-[18px]" strokeWidth={1.8} aria-hidden />}
           {unseen > 0 ? (
-            <span className="tnum absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-magenta px-1 text-[10px] font-bold text-white shadow-[0_0_8px_var(--neon-magenta)]" aria-hidden>{unseen > 9 ? "9+" : unseen}</span>
+            <span className="tnum absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-magenta px-1 text-[10px] font-bold text-[var(--night)] shadow-[0_0_8px_var(--neon-magenta)]" aria-hidden>{badge}</span>
           ) : urgent > 0 ? (
             <span className="absolute top-2 right-2.5 size-2 rounded-full bg-magenta shadow-[0_0_8px_var(--neon-magenta)]" aria-hidden />
           ) : null}
@@ -177,9 +180,12 @@ export function UserMenu() {
       <Menu
         label="Menu do usuário"
         trigger={
-          <button type="button" className="pill-group flex h-12 items-center gap-2.5 py-1 pr-3 pl-1 text-left hover:border-seam-strong" aria-label={`Menu do usuário: ${name}`}>
-            <Avatar name={name} size={38} />
-            <span className="hidden min-w-0 lg:block">
+          <button type="button" className="pill-group flex h-12 items-center gap-2.5 py-1 pr-3 pl-1 text-left hover:border-seam-strong">
+            <span className="sr-only">Menu do usuário: </span>
+            <span aria-hidden>
+              <Avatar name={name} size={38} />
+            </span>
+            <span className="sr-only min-w-0 lg:not-sr-only lg:block">
               <span className="block max-w-[140px] truncate text-[13.5px] font-semibold text-ink">{name}</span>
               <span className="block text-[11.5px] text-ink-faint">{role}</span>
             </span>

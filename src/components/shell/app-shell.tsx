@@ -122,9 +122,9 @@ function PanelShell({ children }: { children: ReactNode }) {
                 </motion.header>
 
                 {db?.demo && (
-                  <p className="mt-3 text-[12px] text-ink-faint xl:hidden">
+                  <aside aria-label="Modo demonstração" className="mt-3 text-[12px] text-ink-faint xl:hidden">
                     Dados fictícios, salvos só neste navegador.
-                  </p>
+                  </aside>
                 )}
                 <RecoveryBanner />
                 <AutoBackup />

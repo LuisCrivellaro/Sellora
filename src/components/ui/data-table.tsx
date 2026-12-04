@@ -181,7 +181,8 @@ export function DataTable<T>({
                       )}
                     >
                       {i === 0 && onOpen ? (
-                        <button type="button" onClick={() => onOpen(row)} className="max-w-full rounded-md text-left hover:text-white" aria-label={`Abrir detalhes de ${getRowLabel(row)}`}>
+                        <button type="button" onClick={() => onOpen(row)} className="max-w-full rounded-md text-left hover:text-white">
+                          <span className="sr-only">Abrir detalhes de </span>
                           {c.cell(row)}
                         </button>
                       ) : (
@@ -209,7 +210,8 @@ export function DataTable<T>({
                 )}
                 <div className="min-w-0 flex-1">
                   {onOpen ? (
-                    <button type="button" onClick={() => onOpen(row)} className="block w-full text-left" aria-label={`Abrir detalhes de ${getRowLabel(row)}`}>
+                    <button type="button" onClick={() => onOpen(row)} className="block w-full text-left">
+                      <span className="sr-only">Abrir detalhes de </span>
                       {mobileCard(row)}
                     </button>
                   ) : (

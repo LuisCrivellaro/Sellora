@@ -86,7 +86,8 @@ export function LeadKanban({ leads, onOpen }: { leads: Lead[]; onOpen: (l: Lead)
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <button type="button" onClick={() => onOpen(lead)} className="min-w-0 text-left" aria-label={`Abrir detalhes de ${lead.name}`}>
+                      <button type="button" onClick={() => onOpen(lead)} className="min-w-0 text-left">
+                        <span className="sr-only">Abrir detalhes de </span>
                         <span className="block truncate text-[13.5px] font-semibold text-ink group-hover:text-white">{lead.name}</span>
                         <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-ink-faint">
                           <SourceIcon source={lead.source} className="size-3.5" />

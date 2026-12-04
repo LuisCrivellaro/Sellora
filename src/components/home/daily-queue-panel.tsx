@@ -102,10 +102,10 @@ export function DailyQueuePanel({ db }: { db: Database }) {
             {stalled.length === 0 ? (
               <p className="mt-2 text-[12.5px] text-ink-soft">Nenhum lead parado.</p>
             ) : (
-              <ul className="mt-2 flex flex-col gap-1 text-[12.5px]">
+              <ul className="mt-1.5 flex flex-col text-[12.5px]">
                 {stalled.slice(0, 5).map((s) => (
                   <li key={s.lead.id} className="flex items-baseline justify-between gap-2">
-                    <Link href={`/leads?id=${encodeURIComponent(s.lead.id)}`} className="min-w-0 truncate text-ink-soft hover:text-ink">{s.lead.name}</Link>
+                    <Link href={`/leads?id=${encodeURIComponent(s.lead.id)}`} className="min-w-0 truncate py-1 text-ink-soft hover:text-ink">{s.lead.name}</Link>
                     <span className="tnum shrink-0 text-ink-faint" title={`Última movimentação em ${formatDate(s.since)}`}>{s.days} dias</span>
                   </li>
                 ))}

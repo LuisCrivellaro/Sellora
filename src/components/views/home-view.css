@@ -69,8 +69,8 @@
 .home-overview .home-indicator dt a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); border-radius: 4px; }
 .home-overview .home-indicator dt a:hover { color: var(--ink); }
 .home-overview .home-indicator-base { flex-shrink: 0; padding: 1px 6px; border: 1px solid var(--seam); border-radius: 999px; font-size: 10px; letter-spacing: 0.02em; color: var(--ink-faint); }
-.home-overview .home-indicator dd { margin: 5px 0 2px; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-overview .home-indicator p { margin: 0; font-size: 10.5px; line-height: 1.35; color: var(--ink-faint); }
+.home-overview .home-indicator-value { margin: 5px 0 2px; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-overview .home-indicator-hint { margin: 0; font-size: 10.5px; line-height: 1.35; color: var(--ink-faint); }
 @container home-overview (min-width: 640px) {
   .home-overview .home-indicators dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .home-overview .home-indicator:nth-last-child(-n + 4) { border-bottom: 0; }
