@@ -34,7 +34,7 @@ Na ficha de um estabelecimento, os controles de geração afetam somente esse le
 
 ## Aplicativo para Windows
 
-O executável portátil é gerado em `release/Sellora-<major>.<minor>-Windows-x64.exe`. Abra por duplo clique; não exige Node.js nem servidor iniciado no terminal. Versão para Windows x64, com Electron 45.3 e servidor Next embutido. O pacote local não inclui arquivos `.env`. A pesquisa OSM continua exigindo internet. O WhatsApp abre no navegador padrão; o envio continua manual. As demos continuam com links locais: compartilhar com leads exige uma hospedagem pública.
+O executável portátil é gerado em `release/Sellora-<major>.<minor>-Windows-x64.exe`. Abra por duplo clique; não exige Node.js nem servidor iniciado no terminal. Versão para Windows x64, com Electron 45.6 e servidor Next embutido. O pacote local não inclui arquivos `.env`. A pesquisa OSM continua exigindo internet. O WhatsApp abre no navegador padrão; o envio continua manual. As demos continuam com links locais: compartilhar com leads exige uma hospedagem pública.
 
 Os dados ficam no perfil local do aplicativo, separados do Opera e de outros navegadores; não sincronizam automaticamente. Configurações → Backups faz cópias automáticas e manuais do CRM e das demos em `%APPDATA%/sellora/backups`, com verificação de integridade e restauração confirmada (ver **Backups e recuperação**). Exportar JSON continua disponível para levar os registros a outro lugar. O executável pode ser movido, mas os dados permanecem no perfil do Windows. A porta local 3187 é fixa para preservar a origem do armazenamento; o servidor aceita apenas 127.0.0.1 e encerra com o aplicativo. Porta ocupada produz aviso em vez de abrir um serviço desconhecido. Uma segunda abertura traz a janela existente para frente.
 
