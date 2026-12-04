@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { EXPENSE_CATEGORIES, LEAD_SOURCES, LEAD_STAGES, PAYMENT_METHODS, PROJECT_STAGES, PROPOSAL_STATUSES, SEGMENTS } from "./constants";
+import { EXPENSE_CATEGORIES, LEAD_SOURCES, LEAD_STAGES, PAYMENT_METHODS, PROJECT_STAGES, PROPOSAL_STATUSES, SEGMENTS, SITE_COST_CATEGORIES, SITE_COST_RECURRENCES, SITE_PUBLICATION_STATUSES, PORTFOLIO_CONSENTS } from "./constants";
+import { isCalendarDate } from "./sites/costs";
 
 /**
  * Esquemas de validação de entrada. Usados nos formulários (feedback inline) e
@@ -155,6 +156,67 @@ export const transactionInputSchema = z.object({
   notes: optionalText(500).default(""),
 });
 export type TransactionInput = z.input<typeof transactionInputSchema>;
+
+/* ───────────── Sites vendidos (Fase 2A) ───────────── */
+
+const calendarDate = (label: string) => z.string().trim().refine(isCalendarDate, `${label}: informe uma data válida.`);
+
+export const siteCostSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    label: requiredText("Custo", 2, 60),
+    category: z.enum(SITE_COST_CATEGORIES),
+    amount: positiveMoney("Valor"),
+    recurrence: z.enum(SITE_COST_RECURRENCES),
+    firstDue: calendarDate("Primeiro vencimento"),
+    endsOn: calendarDate("Último vencimento").nullable(),
+  })
+  .refine((c) => c.endsOn === null || c.endsOn >= c.firstDue, { message: "O último vencimento deve ser igual ou posterior ao primeiro.", path: ["endsOn"] });
+export type SiteCostInput = z.input<typeof siteCostSchema>;
+
+/** Domínio sem protocolo nem caminho (ex.: padariaestrela.com.br). */
+const domainText = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(253)
+  .refine((v) => v === "" || /^(?!-)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+$/.test(v), "Informe só o domínio, ex.: padariaestrela.com.br");
+
+const projectSiteFields = {
+  domain: domainText,
+  provider: optionalText(80),
+  status: z.enum(SITE_PUBLICATION_STATUSES),
+  renewsOn: calendarDate("Renovação").nullable(),
+  notes: optionalText(1000),
+  costs: z
+    .array(siteCostSchema)
+    .max(20, "No máximo 20 custos por site.")
+    .refine((costs) => new Set(costs.map((c) => c.id)).size === costs.length, "Custos repetidos."),
+};
+
+/** Autorização do cliente para o portfólio (Fase 2B). */
+export const portfolioEntrySchema = z
+  .object({
+    consent: z.enum(PORTFOLIO_CONSENTS),
+    decidedOn: calendarDate("Data da resposta").nullable(),
+    evidence: optionalText(300),
+    showName: z.boolean(),
+    summary: optionalText(280),
+  })
+  .superRefine((v, ctx) => {
+    if (v.consent !== "nao_pedido" && !v.decidedOn) ctx.addIssue({ code: "custom", path: ["decidedOn"], message: "Informe a data da resposta do cliente." });
+    if (v.consent === "autorizado" && v.evidence.length < 3) ctx.addIssue({ code: "custom", path: ["evidence"], message: "Registre como o cliente autorizou (ex.: WhatsApp em 12/11, print guardado)." });
+  });
+export type PortfolioInput = z.input<typeof portfolioEntrySchema>;
+
+/** Site gravado no projeto (também valida a linha vinda do banco). */
+export const projectSiteSchema = z.object({ ...projectSiteFields, portfolio: portfolioEntrySchema.optional(), updatedAt: z.string().min(1) });
+
+/** Formulário "Site no ar": inclui o endereço público, que mora em `Project.publishedUrl`. */
+export const projectSiteInputSchema = z
+  .object({ ...projectSiteFields, publishedUrl: optionalUrl })
+  .refine((v) => v.status !== "publicado" || v.publishedUrl !== "", { message: "Site no ar precisa do endereço público.", path: ["publishedUrl"] });
+export type ProjectSiteInput = z.input<typeof projectSiteInputSchema>;
 
 export const paymentInputSchema = z.object({
   amount: positiveMoney("Valor"),

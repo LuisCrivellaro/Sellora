@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { CashFlowChart, type FlowMode } from "@/components/finance/cash-flow-chart";
 import { FinCard, FinLabel, GrowBar, MiniBars, PillGroup, RingIndicator } from "@/components/finance/fin-ui";
+import { ProfitabilityCard } from "@/components/finance/profitability-card";
 import { CancelContractForm, EditTransactionForm, OpeningBalanceForm, PaymentForm, ReversePaymentForm, TransactionForm } from "@/components/finance/finance-forms";
 import { useUrlParams } from "@/components/shared/use-url-state";
 import { StatusBadge } from "@/components/ui/badge";
@@ -349,7 +350,8 @@ export function FinanceView() {
             <ul className="flex flex-col gap-1">
               {data.results.slice(0, 6).map((r) => (
                 <li key={r.project.id}>
-                  <button type="button" onClick={() => setParams({ projeto: r.project.id })} className="w-full rounded-2xl px-2 py-2 text-left transition-colors hover:bg-white/[0.04]" aria-label={`Detalhes financeiros de ${r.project.title}`}>
+                  <button type="button" onClick={() => setParams({ projeto: r.project.id })} className="w-full rounded-2xl px-2 py-2 text-left transition-colors hover:bg-white/[0.04]">
+                    <span className="sr-only">Detalhes financeiros de </span>
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="truncate text-[13px] font-semibold text-ink">{r.project.title}</span>
                       <span className="tnum shrink-0 text-[12px] text-[var(--fin-neutral)]">
@@ -404,6 +406,9 @@ export function FinanceView() {
           )}
         </FinCard>
       </div>
+
+      {/* E — rentabilidade: realizado × previsto × estimado */}
+      <ProfitabilityCard db={db} index={8} onOpenProject={(id) => setParams({ projeto: id })} />
 
       {/* Escolher recebível para registrar pagamento */}
       <Modal open={picker} onOpenChange={setPicker} title="Registrar recebimento" description="Escolha a parcela em aberto. Valores menores que o saldo ficam como pagamento parcial.">

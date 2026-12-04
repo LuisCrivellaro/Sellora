@@ -11,10 +11,12 @@ import {
   profileSchema,
   projectDatesRefinement,
   projectInputBaseSchema,
+  projectSiteSchema,
   proposalInputSchema,
   proposalItemSchema,
   transactionInputSchema,
 } from "../schemas";
+import { DEFAULT_FOLLOW_UP_RULES, RULE_LIMITS } from "../followups/rules";
 import type { Settings } from "../types";
 import type { ChangeSet } from "./sync";
 
@@ -67,6 +69,7 @@ export const projectRowSchema = projectInputBaseSchema
     publishedAt: isoOrNull,
     deliveredAt: isoOrNull,
     contractCancelledAt: isoOrNull.default(null),
+    site: projectSiteSchema.nullable().default(null),
     createdAt: iso,
     updatedAt: iso,
   })
@@ -101,11 +104,35 @@ export const transactionRowSchema = transactionInputSchema.extend({
   projectId: ref,
   dueDate: iso,
   cancelled: z.boolean(),
+  sourceKey: z.string().min(1).max(200).nullable().default(null),
   createdAt: iso,
   updatedAt: iso,
 });
 
 export const paymentRowSchema = paymentInputSchema.extend({ id, transactionId: id, date: iso, position });
+
+/** Regras de follow-up (Fase 1D): cada campo com padrão, para preferências gravadas antes delas. */
+function followUpRulesSchema() {
+  const d = DEFAULT_FOLLOW_UP_RULES;
+  const int = ([min, max]: readonly [number, number]) => z.number().int().min(min).max(max);
+  const cadence = int(RULE_LIMITS.cadence);
+  const on = (v: boolean) => z.boolean().default(v);
+  return z
+    .object({
+      enabled: on(d.enabled),
+      mutedUntil: isoOrNull.default(null),
+      cadenceDays: z
+        .object({ contatado: cadence.default(d.cadenceDays.contatado), respondeu: cadence.default(d.cadenceDays.respondeu), diagnostico: cadence.default(d.cadenceDays.diagnostico), proposta: cadence.default(d.cadenceDays.proposta), negociacao: cadence.default(d.cadenceDays.negociacao) })
+        .default(d.cadenceDays),
+      maxTouches: int(RULE_LIMITS.maxTouches).default(d.maxTouches),
+      minIntervalDays: int(RULE_LIMITS.minInterval).default(d.minIntervalDays),
+      proposalNoReplyDays: int(RULE_LIMITS.proposalNoReply).default(d.proposalNoReplyDays),
+      kinds: z
+        .object({ next_action: on(true), activity_due: on(true), lead_follow_up: on(true), proposal_no_reply: on(true), project_late: on(true), site_renewal: on(true), generation_failed: on(true) })
+        .default(d.kinds),
+    })
+    .default(d);
+}
 
 export const settingsSchema = z.object({
   profile: profileSchema,
@@ -120,6 +147,7 @@ export const settingsSchema = z.object({
   defaultRevisions: z.number().int().min(0).max(20).default(2),
   monthlyLeadTarget: z.number().int().min(1).max(1000),
   openingBalance: openingBalanceSchema.extend({ amount: z.number().min(-10_000_000).max(10_000_000), date: iso }).nullable().default(null),
+  followUps: followUpRulesSchema(),
 }) satisfies z.ZodType<Settings, unknown>;
 
 const rows = <T extends z.ZodType>(schema: T) => z.array(schema).max(MAX_ROWS, "Lote grande demais.").optional();

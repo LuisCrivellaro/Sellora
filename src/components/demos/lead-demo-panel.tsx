@@ -8,20 +8,23 @@ import { Field, TextArea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { approveLeadDemo, restoreLeadDemo, revokeDemoApproval, saveDemoMessage, markDemoManuallySent, upgradeLeadDemoDesign } from "@/lib/data/repository";
 import { useStore } from "@/lib/data/store";
-import { demoMessageForCopy, demoPreviewUrl } from "@/lib/demos/model";
+import { demoMessageForCopy, demoPreviewUrl, publishedDemoUrl } from "@/lib/demos/model";
+import { DemoPublicationPanel } from "./demo-publication-panel";
 import { formatDate } from "@/lib/dates";
 import type { Lead } from "@/lib/types";
-import { isCurrentDemoSent, normalizeWhatsappPhone, whatsappDraftUrl } from "@/lib/demos/whatsapp";
+import { isBrazilianLandline, isCurrentDemoSent, normalizeWhatsappPhone, whatsappDraftUrl } from "@/lib/demos/whatsapp";
 import { ConfirmDialog } from "@/components/ui/overlay";
 import { findApprovedConcept } from "@/lib/demos/concepts";
 import { demoCreativeIssues } from "@/lib/demos/creative-review";
-import { enqueueDemoGeneration, useDemoGenerator } from "@/lib/demos/generation-client";
-import { DemoGeneratorStatus } from "./demo-generator-status";
+import { canGenerateDemos, enqueueDemoGeneration, useDemoGenerator } from "@/lib/demos/generation-client";
+import { DemoGeneratorStatus, imageProviderLabel, textProviderLabel } from "./demo-generator-status";
+import { qaStatusLabel, visualLabel } from "@/lib/demos/v6/qa-label";
 
 export function LeadDemoPanel({ lead, embedded = false }: { lead: Lead; embedded?: boolean }) {
   const { notify } = useToast();
   const { db, sync, mode, storageError } = useStore();
   const generator = useDemoGenerator();
+  const ready = canGenerateDemos(generator);
   const generating = generator.items.some((item) => item.leadId === lead.id && (item.status === "queued" || item.status === "running"));
   const demo = lead.demo;
   const [text, setText] = useState(demo?.message ?? "");
@@ -43,7 +46,7 @@ export function LeadDemoPanel({ lead, embedded = false }: { lead: Lead; embedded
       <h3 className="text-[14px] font-semibold text-ink">Uma prévia para começar a conversa</h3>
       <p className="mt-1 mb-3 text-[12.5px] text-ink-faint">Prepare uma composição visual para este negócio e uma mensagem para revisão.</p>
       <DemoGeneratorStatus leadId={lead.id} />
-      <Button size="sm" variant="secondary" loading={generating} disabled={blocked || !generator.connection?.available} onClick={() => enqueueDemoGeneration([lead.id])}><Monitor aria-hidden /> Gerar demo e mensagem com IA</Button>
+      <Button size="sm" variant="secondary" loading={generating} disabled={blocked || !ready} onClick={() => enqueueDemoGeneration([lead.id])}><Monitor aria-hidden /> Gerar demo e mensagem com IA</Button>
     </section>
   );
 
@@ -77,17 +80,18 @@ export function LeadDemoPanel({ lead, embedded = false }: { lead: Lead; embedded
         <h3 className="text-[14px] font-semibold text-ink">Demo e mensagem</h3>
         <span className={demo.status === "approved" && !dirty ? "text-[12px] font-semibold text-mint" : "text-[12px] font-semibold text-warn"} role="status">{sent && !dirty ? "Envio registrado" : demo.status === "approved" && !dirty ? "Aprovada · envio manual" : "Aguardando aprovação"}</span>
       </div>
-      <p className="text-[12px] text-ink-faint">{demo.version === 5 ? "Criada pelo gerador com Unique Site Designer. Imagem, textos e composição foram produzidos para este negócio e comparados com o histórico acessível." : demo.version === 4 ? "Conceito exclusivo revisado com Unique Site Designer, com imagem ilustrativa criada por IA e textos próprios." : demo.version === 3 ? "Variação visual por negócio. Confira a imagem e os textos na revisão criativa." : "Modelo por segmento com nome, cidade e telefone disponíveis."} Demonstração não oficial. Revise os dados antes de aprovar.</p>
+      <p className="text-[12px] text-ink-faint">{demo.version === 6 && demo.site ? `Site próprio criado pelo Demo Generator V6 (textos, design e código: ${textProviderLabel[demo.textProvider ?? "claude"]} · imagens: ${demo.site.images.length ? [...new Set(demo.site.images.map((image) => image.source === "fallback" ? "composição SVG" : image.source === "codex" ? "Codex" : "Gemini"))].join(", ") : "sem imagens"}). Verificação automática: ${qaStatusLabel(demo.site.qa)}, navegador real ${demo.site.qa.browser === "executed" ? "executado" : "não executado"}${demo.site.qa.pages?.length === 2 ? ", duas páginas" : ""}${visualLabel(demo.site.qa.visual) ? `, ${visualLabel(demo.site.qa.visual)}` : ""}. Use Código para ver e baixar os arquivos.` : demo.version === 5 ? `Criada pelo gerador com Unique Site Designer (textos: ${textProviderLabel[demo.textProvider ?? "codex"]} · imagem: ${imageProviderLabel[demo.imageProvider ?? "codex"]}). Imagem, textos e composição foram produzidos para este negócio e comparados com o histórico acessível.` : demo.version === 4 ? "Conceito exclusivo revisado com Unique Site Designer, com imagem ilustrativa criada por IA e textos próprios." : demo.version === 3 ? "Variação visual por negócio. Confira a imagem e os textos na revisão criativa." : "Modelo por segmento com nome, cidade e telefone disponíveis."} Demonstração não oficial. Revise os dados antes de aprovar.</p>
       <DemoGeneratorStatus leadId={lead.id} />
-      <Button size="sm" className="self-start" variant="secondary" loading={generating} disabled={blocked || dirty || !generator.connection?.available} onClick={() => enqueueDemoGeneration([lead.id])}><Monitor aria-hidden /> {demo.version === 5 ? "Gerar outra direção com IA" : "Gerar demo exclusiva com IA"}</Button>
+      <Button size="sm" className="self-start" variant="secondary" loading={generating} disabled={blocked || dirty || !ready} onClick={() => enqueueDemoGeneration([lead.id])}><Monitor aria-hidden /> {demo.adjustments?.length ? `Gerar nova versão com ${demo.adjustments.length === 1 ? "o ajuste pedido" : `os ${demo.adjustments.length} ajustes pedidos`}` : demo.version >= 5 ? (demo.status === "approved" ? "Gerar nova versão (volta para aprovação)" : "Gerar outra direção com IA") : "Gerar demo exclusiva com IA"}</Button>
       {!embedded && <Button size="sm" variant="secondary" className="self-start" onClick={() => window.open(demoPreviewUrl(demo, window.location.origin), "_blank", "noopener,noreferrer")}><ExternalLink aria-hidden /> Abrir demo</Button>}
       {(availableConcept || demo.version < 3) && <div className="rounded-xl border border-seam p-3 text-[12px] text-ink-soft"><p className="mb-2">{availableConcept ? "Este negócio tem um conceito aprovado, com imagem e textos próprios. A aplicação devolve a mensagem à revisão e conserva textos editados por você." : "Atualize a composição e confira possíveis repetições de imagem e texto antes da aprovação."}</p><Button size="sm" variant="secondary" disabled={blocked || dirty} onClick={() => act(() => { upgradeLeadDemoDesign(lead.id); setReviewed(false); }, "Visual pronto para revisão")}>{availableConcept ? "Aplicar conceito aprovado" : "Personalizar visual da demo"}</Button></div>}
       {creativeIssues.length > 0 && demo.status !== "approved" && <div role="status" className="rounded-xl border border-warn/30 bg-warn/5 p-3 text-[12px] text-ink-soft"><p className="font-semibold text-warn">Revisão criativa pendente</p><ul className="mt-2 list-disc space-y-1 pl-4">{creativeIssues.map((issue) => <li key={issue}>{issue}</li>)}</ul><p className="mt-2">Use “Gerar demo exclusiva com IA” para o Sellora criar uma imagem, textos e composição próprios com a skill.</p></div>}
-      <Field label="Mensagem de apresentação" hint="O link da demo e a indicação de demonstração não oficial são anexados à mensagem na cópia. Alterar o texto exige nova aprovação.">
+      {demo.version === 6 && demo.site && <DemoPublicationPanel lead={lead} demo={demo} />}
+      <Field label="Mensagem com a demonstração (depois do interesse)" hint="Use só depois que o lead responder com interesse; o primeiro contato fica em Abordagem, sem link. O link e o aviso de conceito não oficial com imagens ilustrativas são anexados na cópia. Alterar o texto exige nova aprovação.">
         {(p) => <TextArea {...p} rows={7} maxLength={2000} value={text} onChange={(e) => { setText(e.target.value); setReviewed(false); }} />}
       </Field>
       {dirty && <Button size="sm" variant="secondary" className="self-start" onClick={() => act(() => { saveDemoMessage(lead.id, text); setReviewed(false); }, "Rascunho salvo para nova revisão")}>Salvar rascunho</Button>}
-      <details className="rounded-xl bg-selected p-3 text-[12px] leading-relaxed text-ink-soft"><summary className="cursor-pointer font-semibold">Confira o endereço antes de compartilhar</summary><p className="mt-2">Em localhost/IP privado, a demo é apenas para testes na sua máquina/rede. Para enviar ao lead, abra o Sellora em uma hospedagem pública. O link usa o endereço atual.</p></details>
+      <details className="rounded-xl bg-selected p-3 text-[12px] leading-relaxed text-ink-soft"><summary className="cursor-pointer font-semibold">Confira o endereço antes de compartilhar</summary><p className="mt-2">{publishedDemoUrl(demo) ? `A mensagem copiada usa o endereço publicado e confirmado: ${publishedDemoUrl(demo)}` : "Sem publicação confirmada desta versão, o link usa o endereço atual do Sellora; em localhost/IP privado ele só funciona na sua máquina/rede. Publique a demo antes de enviar ao lead."}</p></details>
       {demo.status === "approved" && !dirty ? (
         <>
           <p className="text-[11.5px] text-ink-faint">Aprovada por {demo.approvedBy} em {formatDate(demo.approvedAt!)}. Aprovação não significa envio.</p>
@@ -104,6 +108,7 @@ export function LeadDemoPanel({ lead, embedded = false }: { lead: Lead; embedded
             {!sent && <Button size="sm" variant="outline" disabled={blocked || !phone} onClick={() => setConfirmSent(true)}><Send aria-hidden /> Já enviei</Button>}
             {!sent && <Button size="sm" variant="ghost" disabled={blocked} onClick={() => act(() => { revokeDemoApproval(lead.id); setReviewed(false); }, "Mensagem devolvida à revisão")}><RotateCcw aria-hidden /> Devolver à revisão</Button>}
           </div>
+          {phone && isBrazilianLandline(lead.phone) && <p role="status" className="text-[12px] text-warn">{lead.phone} é um telefone fixo e quase nunca tem WhatsApp. Procure o celular ou WhatsApp do estabelecimento (Google Maps, Instagram, site) e atualize a ficha do lead antes de abrir a conversa.</p>}
           {!phone && <p role="status" className="text-[12px] text-warn">Cadastre um telefone com DDD na ficha do lead para abrir a conversa. Para outro país, inclua +DDI.</p>}
           <p className="text-[11.5px] text-ink-faint">Destinatário: {lead.phone || "não cadastrado"}. Use com contatos que autorizaram a abordagem. Abrir a conversa não envia nem registra contato.</p>
         </>

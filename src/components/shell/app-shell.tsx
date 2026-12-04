@@ -12,9 +12,13 @@ import { reloadFromServer, useStore } from "@/lib/data/store";
 import { motionTokens, useMotionEnabled } from "@/lib/motion";
 import { GlobalSearch } from "./global-search";
 import { NotificationsButton, SearchButton, SettingsShortcut, UserMenu } from "./header-actions";
-import { isActive, NAV_ITEMS, NAV_SECTIONS } from "./nav-config";
+import { findActiveItem, NAV_SECTIONS } from "./nav-config";
 import { Sidebar, SidebarTrigger } from "./sidebar";
 import { SyncStatus } from "./sync-status";
+import { AutoBackup, RecoveryBanner } from "./data-safety";
+import { AppLockGate } from "./app-lock";
+import { APP_LABEL } from "@/lib/version";
+import { ProspectJobProvider } from "@/components/prospecting/use-prospect-job";
 
 function MotionSync() {
   const { db } = useStore();
@@ -45,11 +49,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       </TooltipProvider>
     );
   }
-  return <PanelShell>{children}</PanelShell>;
+  return (
+    <AppLockGate>
+      <PanelShell>{children}</PanelShell>
+    </AppLockGate>
+  );
 }
 
 function PanelShell({ children }: { children: ReactNode }) {
-  const { db, storageError, status, loadError, mode } = useStore();
+  const { db, storageError, recovery, status, loadError, mode } = useStore();
   const pathname = usePathname();
   const enabled = useMotionEnabled();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -58,7 +66,7 @@ function PanelShell({ children }: { children: ReactNode }) {
   if (drawer.pathname !== pathname) setDrawer({ open: false, pathname });
   const setDrawerOpen = useCallback((open: boolean) => setDrawer({ open, pathname }), [pathname]);
   const closeDrawer = useCallback(() => setDrawer((current) => ({ ...current, open: false })), []);
-  const currentPage = NAV_ITEMS.find((item) => isActive(pathname, item.href));
+  const currentPage = findActiveItem(pathname);
   const currentSection = NAV_SECTIONS.find((section) => section.items.some((item) => item.href === currentPage?.href));
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -81,7 +89,7 @@ function PanelShell({ children }: { children: ReactNode }) {
         : "Dados digitados gravados apenas neste navegador. Sem login, sem integrações conectadas.";
 
   return (
-    <MotionConfig reducedMotion={pref === "reduced" ? "always" : pref === "full" ? "never" : "user"}>
+    <ProspectJobProvider><MotionConfig reducedMotion={pref === "reduced" ? "always" : pref === "full" ? "never" : "user"}>
       <TooltipProvider>
         <ToastProvider>
           <MotionSync />
@@ -114,11 +122,13 @@ function PanelShell({ children }: { children: ReactNode }) {
                 </motion.header>
 
                 {db?.demo && (
-                  <p className="mt-3 text-[12px] text-ink-faint xl:hidden">
+                  <aside aria-label="Modo demonstração" className="mt-3 text-[12px] text-ink-faint xl:hidden">
                     Dados fictícios, salvos só neste navegador.
-                  </p>
+                  </aside>
                 )}
-                {storageError && (
+                <RecoveryBanner />
+                <AutoBackup />
+                {storageError && !recovery && (
                   <p role="alert" className="mt-3 rounded-2xl border border-[rgba(217,103,123,0.4)] bg-[rgba(217,103,123,0.08)] px-4 py-2.5 text-[13px] text-ink">
                     {storageError}
                   </p>
@@ -153,7 +163,7 @@ function PanelShell({ children }: { children: ReactNode }) {
                 </main>
 
                 <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-seam pt-4 text-[12px] text-ink-faint">
-                  <span>Sellora v0.1 · painel interno</span>
+                  <span>{APP_LABEL} · painel interno</span>
                   <span>{footer}</span>
                 </footer>
               </div>
@@ -162,6 +172,6 @@ function PanelShell({ children }: { children: ReactNode }) {
           <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
         </ToastProvider>
       </TooltipProvider>
-    </MotionConfig>
+    </MotionConfig></ProspectJobProvider>
   );
 }

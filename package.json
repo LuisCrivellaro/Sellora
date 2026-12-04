@@ -1,6 +1,6 @@
 {
   "name": "sellora",
-  "version": "0.1.0",
+  "version": "1.8.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -8,11 +8,21 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "doctor": "node scripts/doctor.mjs",
+    "test": "node scripts/run-vitest.mjs run",
+    "test:e2e": "playwright test",
+    "test:e2e:prod": "playwright test",
     "desktop:build": "node desktop/build.mjs",
-    "desktop:start": "electron desktop/main.mjs"
+    "desktop:start": "electron desktop/main.mjs",
+    "desktop:verify": "node desktop/verify.mjs",
+    "desktop:verify-security": "node desktop/verify-security.mjs",
+    "desktop:verify-config": "node desktop/verify-config.mjs",
+    "release": "node scripts/release.mjs",
+    "version:check": "node scripts/check-version.mjs",
+    "test:version": "node --test scripts/check-version.test.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react": "^1.1.10",
     "@supabase/ssr": "^0.12.7",
@@ -24,15 +34,18 @@
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sharp": "0.35.5",
     "tailwind-merge": "^3.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "electron": "45.3.0",
+    "electron": "45.6.1",
     "electron-builder": "26.18.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.5",

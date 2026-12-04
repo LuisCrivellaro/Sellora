@@ -1,8 +1,10 @@
 "use client";
 
-import { Eye, FileUp, Kanban, MoreHorizontal, Pencil, Plus, Radar, Rows3, Trash2, X, Monitor } from "lucide-react";
+import { Eye, FileUp, Kanban, LayoutTemplate, MoreHorizontal, Pencil, Plus, Radar, Rows3, Trash2, X, Monitor } from "lucide-react";
 import { DemoQueue } from "@/components/demos/demo-queue";
+import { ModelLibrary } from "@/components/demos/model-library";
 import { ProspectingTab } from "@/components/prospecting/prospecting-tab";
+import { enqueueDemoGeneration } from "@/lib/demos/generation-client";
 import { useMemo, useRef, useState } from "react";
 import { CapsuleBarChart } from "@/components/charts/bar-charts";
 import { DonutChart } from "@/components/charts/donut";
@@ -49,7 +51,8 @@ export function LeadsView() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const view = params.get("visao") === "kanban" ? "kanban" : "tabela";
-  const tab = params.get("aba") === "prospeccao" ? "prospeccao" : params.get("aba") === "demos" ? "demos" : "crm";
+  const aba = params.get("aba");
+  const tab = aba === "prospeccao" || aba === "demos" || aba === "modelos" ? aba : "crm";
   const special = params.get("filtro");
   const detailId = params.get("id");
 
@@ -174,7 +177,7 @@ export function LeadsView() {
     <>
       <PageHeader
         title="Leads"
-        description={tab === "prospeccao" ? "Prospecção IA: encontre estabelecimentos sem presença digital adequada e leve ao CRM." : tab === "demos" ? "Revise cada demo e aprove as mensagens antes do contato manual." : "CRM de estabelecimentos: pesquise, qualifique e mova no funil."}
+        description={tab === "prospeccao" ? "Agente de Prospecção: busque, analise e qualifique leads sem depender do gerador." : tab === "demos" ? "Agente Gerador de Demos: selecione leads, controle a fila e revise os sites." : "CRM de estabelecimentos: pesquise, qualifique e mova no funil."}
         actions={
           <>
             <input ref={fileRef} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} aria-hidden onChange={importFile} />
@@ -192,17 +195,20 @@ export function LeadsView() {
         size="md"
         className="mb-4"
         value={tab}
-        onChange={(v) => setParams({ aba: v === "crm" ? null : v })}
+        onChange={(v) => setParams({ aba: v === "crm" ? null : v, ...(v === "demos" ? {} : { base: null }) })}
         options={[
           { value: "crm", label: <><Rows3 className="size-4" aria-hidden /> CRM</> },
-          { value: "prospeccao", label: <><Radar className="size-4" aria-hidden /> Prospecção IA</> },
-          { value: "demos", label: <><Monitor className="size-4" aria-hidden /> Demos</> },
+          { value: "prospeccao", label: <><Radar className="size-4" aria-hidden /> Prospecção</> },
+          { value: "demos", label: <><Monitor className="size-4" aria-hidden /> Geração de Demos</> },
+          { value: "modelos", label: <><LayoutTemplate className="size-4" aria-hidden /> Modelos</> },
         ]}
       />
       {tab === "prospeccao" ? (
         <ProspectingTab onOpenLead={(id) => setParams({ aba: null, id })} />
       ) : tab === "demos" ? (
         <div className="grid grid-cols-12 gap-3.5"><DemoQueue onOpenLead={(id) => setParams({ aba: null, id })} /></div>
+      ) : tab === "modelos" ? (
+        <div className="grid grid-cols-12 gap-3.5"><ModelLibrary /></div>
       ) : (
       <div className="grid grid-cols-12 gap-3.5">
         <DashboardCard index={0} className="col-span-12 md:col-span-6 xl:col-span-4" title="Captação de leads" description="Novos leads por semana · 8 semanas">
@@ -292,6 +298,12 @@ export function LeadsView() {
             {selected.size > 0 && view === "tabela" && (
               <div className="ml-auto flex flex-wrap items-center gap-2 rounded-full border border-seam-strong bg-selected py-1 pr-1 pl-3.5">
                 <span className="tnum text-[12.5px] font-semibold text-ink">{selected.size} selecionados</span>
+                <Button size="sm" variant="secondary" onClick={() => {
+                  enqueueDemoGeneration([...selected], { start: false });
+                  setSelected(new Set());
+                  setParams({ aba: "demos" });
+                  notify({ kind: "success", title: "Leads enviados ao gerador", description: "A fila aguarda início manual." });
+                }}>Enviar ao gerador de demos</Button>
                 <div className="w-[190px]">
                   <Select<LeadStage | "">
                     size="sm"

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { Database } from "../types";
 import { dataMode, type DataMode } from "../supabase/config";
 import { applyChanges, loadDatabase } from "./actions";
-import { createSeed, DB_VERSION, normalizeDatabase } from "./seed";
+import { createEmptyDatabase, createSeed, DB_VERSION, normalizeDatabase } from "./seed";
 import { diffDatabases, isEmptyChangeSet, type ChangeSet } from "./sync";
 
 /**
@@ -23,8 +23,24 @@ import { diffDatabases, isEmptyChangeSet, type ChangeSet } from "./sync";
  */
 
 const STORAGE_KEY = "sellora.db.v1";
+/** Prefixo das cópias de dados que não puderam ser lidos (nunca são apagadas pelo app). */
+export const RECOVERY_KEY_PREFIX = `${STORAGE_KEY}.recovery.`;
 
 type Status = "loading" | "ready" | "error";
+
+/**
+ * Dados salvos que não puderam ser lidos (JSON corrompido, versão diferente ou
+ * armazenamento bloqueado). Enquanto houver recuperação pendente, nada é gravado
+ * por cima do original: a tela abre vazia e só uma ação explícita libera a gravação.
+ */
+export interface RecoveryState {
+  reason: "unreadable" | "invalid" | "unavailable";
+  /** Chave do localStorage com a cópia preservada (null se não coube ou o armazenamento está bloqueado). */
+  copyKey: string | null;
+  /** Conteúdo original, mantido em memória para download. */
+  raw: string | null;
+  detectedAt: string;
+}
 
 export interface SyncState {
   /** Operações aguardando confirmação do banco. */
@@ -41,6 +57,8 @@ export interface StoreState {
   db: Database | null;
   /** Falha de gravação local (cota cheia, modo privado). Dados seguem em memória. */
   storageError: string | null;
+  /** Dados locais ilegíveis preservados, aguardando decisão do usuário (modo local). */
+  recovery: RecoveryState | null;
   /** Falha ao carregar do banco (modo supabase). */
   loadError: string | null;
   /** Conta autenticada (modo supabase). */
@@ -50,7 +68,7 @@ export interface StoreState {
 
 const idleSync: SyncState = { pending: 0, error: null, authExpired: false };
 
-let state: StoreState = { status: "loading", mode: dataMode, db: null, storageError: null, loadError: null, account: null, sync: idleSync };
+let state: StoreState = { status: "loading", mode: dataMode, db: null, storageError: null, recovery: null, loadError: null, account: null, sync: idleSync };
 const listeners = new Set<() => void>();
 const serverState: StoreState = { ...state };
 
@@ -71,27 +89,65 @@ function isDatabase(value: unknown): value is Database {
   return v.version === DB_VERSION && Array.isArray(v.leads) && Array.isArray(v.projects) && !!v.settings;
 }
 
+export const RECOVERY_MESSAGE =
+  "Os dados salvos neste aparelho não puderam ser lidos. Nada foi apagado: a gravação está pausada até você restaurar um backup ou decidir começar uma base nova.";
+
+/** Lê o banco local; `raw` só é devolvido quando existe conteúdo e ele não é um banco válido. */
+export function readLocalDatabase(storage: Pick<Storage, "getItem">): { db: Database | null; raw: string | null; problem: RecoveryState["reason"] | null } {
+  let raw: string | null;
+  try {
+    raw = storage.getItem(STORAGE_KEY);
+  } catch {
+    return { db: null, raw: null, problem: "unavailable" };
+  }
+  if (raw === null) return { db: null, raw: null, problem: null };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { db: null, raw, problem: "unreadable" };
+  }
+  if (!isDatabase(parsed)) return { db: null, raw, problem: "invalid" };
+  try {
+    return { db: normalizeDatabase(parsed), raw: null, problem: null };
+  } catch {
+    return { db: null, raw, problem: "invalid" };
+  }
+}
+
+/** Guarda uma cópia do conteúdo ilegível numa chave própria. Devolve a chave ou null se não coube. */
+export function preserveUnreadable(storage: Pick<Storage, "setItem">, raw: string, reason: RecoveryState["reason"], now = new Date()): string | null {
+  const key = `${RECOVERY_KEY_PREFIX}${now.toISOString()}`;
+  try {
+    storage.setItem(key, JSON.stringify({ savedAt: now.toISOString(), reason, raw }));
+    return key;
+  } catch {
+    return null;
+  }
+}
+
 function loadLocal() {
   if (typeof window === "undefined" || state.status === "ready") return;
-  let db: Database | null = null;
-  let storageError: string | null = null;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (isDatabase(parsed)) db = normalizeDatabase(parsed);
-    }
-  } catch {
-    storageError = "Não foi possível ler os dados salvos neste navegador. Iniciamos uma nova demonstração em memória.";
+  const read = readLocalDatabase(window.localStorage);
+  if (read.db) {
+    state = { ...state, status: "ready", db: read.db, storageError: null, recovery: null };
+    return;
   }
-  if (!db) {
-    db = createSeed();
-    storageError = persistLocal(db) ?? storageError;
+  if (!read.problem) {
+    // Primeira abertura neste aparelho: nada a preservar.
+    const db = createSeed();
+    state = { ...state, status: "ready", db, storageError: persistLocal(db), recovery: null };
+    return;
   }
-  state = { ...state, status: "ready", db, storageError };
+  // Nunca grava por cima do que não conseguiu ler.
+  const now = new Date();
+  const copyKey = read.raw === null ? null : preserveUnreadable(window.localStorage, read.raw, read.problem, now);
+  const recovery: RecoveryState = { reason: read.problem, copyKey, raw: read.raw, detectedAt: now.toISOString() };
+  state = { ...state, status: "ready", db: createEmptyDatabase(undefined, now), storageError: RECOVERY_MESSAGE, recovery };
 }
 
 function persistLocal(db: Database): string | null {
+  if (state.recovery) return RECOVERY_MESSAGE;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     return null;
@@ -244,6 +300,42 @@ export function commit(mutator: (db: Database) => Database) {
 
 export function replaceDatabase(db: Database) {
   commit(() => db);
+}
+
+/** Confere se um valor é um banco completo da versão atual e o normaliza. */
+export function validateDatabase(value: unknown): Database | null {
+  if (!isDatabase(value)) return null;
+  try {
+    return normalizeDatabase(value);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Substitui o banco local por um backup já validado (ação explícita do usuário).
+ * Encerra a recuperação pendente: a cópia ilegível continua guardada na sua chave.
+ */
+export function restoreLocalDatabase(db: Database): string | null {
+  if (state.mode !== "local") throw new Error("A restauração de backup local vale só para o modo local.");
+  const recovery = state.recovery;
+  state = { ...state, recovery: null };
+  const storageError = persistLocal(db);
+  if (storageError) {
+    state = { ...state, recovery };
+    set({ storageError });
+    return storageError;
+  }
+  set({ status: "ready", db, storageError: null, recovery: null });
+  return null;
+}
+
+/** Usuário decidiu começar uma base nova; a cópia ilegível permanece na chave de recuperação. */
+export function startFreshAfterRecovery() {
+  if (!state.recovery) return;
+  const db = createEmptyDatabase(state.db?.settings);
+  state = { ...state, recovery: null };
+  set({ db, storageError: persistLocal(db), recovery: null });
 }
 
 /** Reenvia a fila parada por erro. */

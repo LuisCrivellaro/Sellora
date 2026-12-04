@@ -36,9 +36,9 @@ export function isPrivateAddress(ip: string): boolean {
   return true;
 }
 
-class UnsafeUrlError extends Error {}
+export class UnsafeUrlError extends Error {}
 
-async function assertPublicUrl(raw: string): Promise<URL> {
+export async function assertPublicUrl(raw: string): Promise<URL> {
   let url: URL;
   try {
     url = new URL(raw);
@@ -79,14 +79,14 @@ async function readLimited(res: Response): Promise<string> {
   return new TextDecoder("utf-8", { fatal: false }).decode(buf);
 }
 
-interface FetchOutcome {
+export interface FetchOutcome {
   status: number;
   finalUrl: string;
   html: string;
   isHtml: boolean;
 }
 
-async function safeFetch(start: string, signal: AbortSignal): Promise<FetchOutcome> {
+export async function safeFetch(start: string, signal: AbortSignal): Promise<FetchOutcome> {
   let current = start;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const url = await assertPublicUrl(current);

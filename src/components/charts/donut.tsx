@@ -70,12 +70,17 @@ export function DonutChart({ slices, centerLabel, centerValue, size = 190, varia
             onPointerLeave={() => setHi(null)}
             onFocus={() => setHi(s.key)}
             onBlur={() => setHi(null)}
-            aria-label={`${s.label}: ${format(s.value)} (${formatPercent(ratio(s.value, total))})`}
             className={cn("flex w-full items-center gap-2.5 rounded-lg px-1 py-0.5 text-left transition-opacity", hi && hi !== s.key && "opacity-45")}
           >
             <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color, boxShadow: `0 0 4px ${s.color}` }} aria-hidden />
-            <span className="min-w-0 flex-1 truncate text-[13px] text-ink-soft">{s.label}</span>
-            <span className="tnum text-[13.5px] font-bold text-ink">{format(s.value)}</span>
+            <span className="min-w-0 flex-1 truncate text-[13px] text-ink-soft">
+              {s.label}
+              <span className="sr-only">: </span>
+            </span>
+            <span className="tnum text-[13.5px] font-bold text-ink">
+              {format(s.value)}
+              <span className="sr-only"> ({formatPercent(ratio(s.value, total))})</span>
+            </span>
           </button>
         </li>
       ))}

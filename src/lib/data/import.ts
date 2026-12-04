@@ -1,5 +1,6 @@
 import type { Database, ID } from "../types";
 import { uid, UUID_RE } from "../utils";
+import { parseSiteCostKey, siteCostKey } from "../sites/costs";
 
 /**
  * Preparação do JSON exportado do modo local para importação no banco.
@@ -36,6 +37,13 @@ export function checkImportFile(value: unknown): ImportCheck {
     Atividades: db.activities.length,
   };
   return { ok: true, db, counts };
+}
+
+function remapSourceKey(key: string | null, map: Map<ID, ID>): string | null {
+  const site = parseSiteCostKey(key);
+  if (!site) return key;
+  const projectId = map.get(site.projectId);
+  return projectId ? siteCostKey(projectId, site.costId, site.period) : null;
 }
 
 export function remapIds(db: Database): Database {
@@ -92,6 +100,8 @@ export function remapIds(db: Database): Database {
       id: own(t.id),
       clientId: ref(t.clientId),
       projectId: ref(t.projectId),
+      // A chave do custo de site leva o id do projeto: acompanha a troca de id (sem projeto, deixa de existir).
+      sourceKey: remapSourceKey(t.sourceKey ?? null, map),
       payments: t.payments.map((p) => ({ ...p, id: UUID_RE.test(p.id) ? p.id : uid() })),
     })),
   };

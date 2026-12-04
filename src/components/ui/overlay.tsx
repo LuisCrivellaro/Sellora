@@ -105,25 +105,44 @@ const floatingCls =
   "z-[80] rounded-2xl border border-seam-strong bg-facade-raised shadow-[0_18px_50px_-12px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.05)] outline-none data-[state=open]:animate-[pop-in_160ms_var(--ease-out)] data-[state=closed]:animate-[fade-out_100ms_var(--ease-in)]";
 
 export function Popover({
+  label,
   trigger,
   children,
   align = "end",
   className,
   open,
   onOpenChange,
+  focusPanel = false,
 }: {
+  /** Nome do painel para leitor de tela (o Radix o expõe como diálogo). */
+  label: string;
   trigger: ReactNode;
   children: ReactNode;
   align?: "start" | "center" | "end";
   className?: string;
   open?: boolean;
   onOpenChange?: (o: boolean) => void;
+  /**
+   * Ao abrir, foca o próprio painel em vez do primeiro botão (o Radix pula links). Use quando o primeiro
+   * botão tem tooltip: senão a dica abre por cima do conteúdo e o leitor de tela não anuncia o painel.
+   */
+  focusPanel?: boolean;
 }) {
   return (
     <RPopover.Root open={open} onOpenChange={onOpenChange}>
       <RPopover.Trigger asChild>{trigger}</RPopover.Trigger>
       <RPopover.Portal>
-        <RPopover.Content align={align} sideOffset={8} collisionPadding={12} className={cn(floatingCls, "p-3", className)}>
+        <RPopover.Content
+          aria-label={label}
+          onOpenAutoFocus={
+            focusPanel
+              ? (event) => {
+                  event.preventDefault();
+                  (event.currentTarget as HTMLElement | null)?.focus();
+                }
+              : undefined
+          }
+          align={align} sideOffset={8} collisionPadding={12} className={cn(floatingCls, "p-3", className)}>
           {children}
         </RPopover.Content>
       </RPopover.Portal>
@@ -150,8 +169,10 @@ export function Menu({
   label?: string;
   align?: "start" | "end";
 }) {
+  // Não modal (padrão de botão de menu do ARIA): o resto da página não recebe aria-hidden com
+  // elementos ainda focáveis, o h1 continua exposto e Tab/Esc/clique fora fecham o menu.
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align={align} sideOffset={6} collisionPadding={12} aria-label={label} className={cn(floatingCls, "min-w-[200px] p-1")}>

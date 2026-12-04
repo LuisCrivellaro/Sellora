@@ -1,5 +1,6 @@
 "use server";
 
+import { logWarn } from "../logging/logger";
 import { isSupabaseConfigured } from "../supabase/config";
 import { createSupabaseServerClient } from "../supabase/server";
 import { signInSchema } from "./schema";
@@ -20,7 +21,7 @@ export async function signIn(input: unknown): Promise<AuthResult> {
   if (error.code === "invalid_credentials") return { ok: false, message: "E-mail ou senha incorretos." };
   if (error.code === "email_not_confirmed") return { ok: false, message: "Confirme o e-mail desta conta antes de entrar." };
   if (error.status === 429 || error.code === "over_request_rate_limit") return { ok: false, message: "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo." };
-  console.error("[sellora:signin]", error.code ?? "", error.status ?? "");
+  void logWarn("auth", "login_falhou", { fields: { code: error.code ?? null, status: error.status ?? null } });
   return { ok: false, message: "Não foi possível entrar agora. Verifique a conexão e tente novamente." };
 }
 
@@ -29,7 +30,7 @@ export async function signOut(): Promise<AuthResult> {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signOut();
   if (error) {
-    console.error("[sellora:signout]", error.code ?? "");
+    void logWarn("auth", "logout_falhou", { fields: { code: error.code ?? null } });
     return { ok: false, message: "Não foi possível sair agora. Tente novamente." };
   }
   return { ok: true };

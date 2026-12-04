@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { Images, ListChecks, Plus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { StackedRibbonChart } from "@/components/charts/bar-charts";
 import { DonutChart } from "@/components/charts/donut";
@@ -8,6 +8,8 @@ import { Heatmap } from "@/components/charts/heatmap";
 import { SegmentedBar } from "@/components/charts/segmented-bar";
 import { ProjectDetail } from "@/components/projects/project-detail";
 import { ProjectForm } from "@/components/projects/project-form";
+import { PortfolioTab } from "@/components/projects/portfolio-tab";
+import { Segmented } from "@/components/ui/segmented";
 import { useUrlParams } from "@/components/shared/use-url-state";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/dashboard-badge";
@@ -37,6 +39,7 @@ export function ProjectsView() {
   const [formOpen, setFormOpen] = useState(params.get("novo") === "1");
   const [editing, setEditing] = useState<Project | null>(null);
   const special = params.get("filtro");
+  const tab = params.get("aba") === "portfolio" ? "portfolio" : "producao";
 
   const data = useMemo(() => {
     if (!db) return null;
@@ -142,6 +145,20 @@ export function ProjectsView() {
           </Button>
         }
       />
+      <Segmented
+        label="Seção de projetos"
+        size="md"
+        className="mb-4"
+        value={tab}
+        onChange={(v) => setParams({ aba: v === "producao" ? null : v })}
+        options={[
+          { value: "producao", label: <><ListChecks className="size-4" aria-hidden /> Produção</> },
+          { value: "portfolio", label: <><Images className="size-4" aria-hidden /> Portfólio</> },
+        ]}
+      />
+      {tab === "portfolio" ? (
+        <PortfolioTab onOpenProject={(id) => setParams({ id })} />
+      ) : (
       <div className="grid grid-cols-12 gap-3.5">
         <DashboardCard index={0} className="col-span-12 md:col-span-6 xl:col-span-4" title="Projetos por etapa" description="Por mês de início · cor = etapa atual">
           <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1">
@@ -245,6 +262,7 @@ export function ProjectsView() {
           />
         </DashboardCard>
       </div>
+      )}
 
       <ProjectForm
         open={formOpen}

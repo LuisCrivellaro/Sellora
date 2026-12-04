@@ -25,12 +25,18 @@ export function FilterPopover({ groups, value, onChange }: { groups: FilterGroup
   };
   return (
     <Popover
+      label="Filtros"
       className="w-[min(520px,calc(100vw-24px))]"
       trigger={
-        <Button variant="secondary" aria-label={count ? `Filtros: ${count} ativos` : "Filtros"}>
+        <Button variant="secondary">
           <SlidersHorizontal aria-hidden />
           Filtrar
-          {count > 0 && <span className="tnum grid size-5 place-items-center rounded-full bg-selected text-[11px] font-bold text-white">{count}</span>}
+          {count > 0 && (
+            <span className="tnum grid size-5 place-items-center rounded-full bg-selected text-[11px] font-bold text-white">
+              {count}
+              <span className="sr-only"> ativos</span>
+            </span>
+          )}
         </Button>
       }
     >

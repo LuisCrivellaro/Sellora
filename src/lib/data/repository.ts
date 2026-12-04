@@ -1,7 +1,10 @@
 "use client";
 
-import { DEFAULT_PROJECT_TASKS, LEAD_STAGES, leadStageMeta, proposalStatusMeta } from "../constants";
-import { addDays } from "../dates";
+import { DEFAULT_PROJECT_TASKS, LEAD_STAGES, leadStageMeta, proposalStatusMeta, sitePublicationMeta } from "../constants";
+import { portfolioOf } from "../portfolio/portfolio";
+import { formatCalendarDate } from "../sites/costs";
+import { addDays, fromInputDate } from "../dates";
+import { pendingSiteCosts } from "../sites/costs";
 import { proposalTotal } from "../metrics/proposals";
 import { normalizeName, phoneDigits } from "../prospecting/classify";
 import {
@@ -22,6 +25,10 @@ import {
   type ProjectInput,
   type ProposalInput,
   type TransactionInput,
+  projectSiteInputSchema,
+  portfolioEntrySchema,
+  type ProjectSiteInput,
+  type PortfolioInput,
 } from "../schemas";
 import type {
   Activity,
@@ -43,12 +50,15 @@ import { findCrmDuplicate, prospectToLeadInput, type CrmMatch } from "../prospec
 import type { ProspectResult } from "../prospecting/types";
 import { createEmptyDatabase, createSeed } from "./seed";
 import { commit, getDb, getMode, getStoreState } from "./store";
-import { createLeadDemo, defaultDemoMessage, demoMessageForCopy, demoMessageSchema, demoRevision, leadDemoSchema, type LeadDemo } from "../demos/model";
+import { createLeadDemo, defaultDemoMessage, demoMessageForCopy, demoMessageSchema, demoPublicationSchema, demoRevision, leadDemoSchema, MAX_DEMO_ADJUSTMENTS, type DemoAdjustment, type DemoPublication, type LeadDemo } from "../demos/model";
 import { createDemoPersonalization } from "../demos/personalization";
 import { approvedConcepts, findApprovedConcept } from "../demos/concepts";
 import { demoCreativeIssues } from "../demos/creative-review";
 import { generationResultSchema, type GenerationResult } from "../demos/creation";
+import { AUTOMATIC_DEMO_REVIEWER, automaticReviewIssues } from "../demos/send-preparation";
 import { isCurrentDemoSent, normalizeWhatsappPhone, MANUAL_DEMO_ACTIVITY } from "../demos/whatsapp";
+import { outreachActivityDescription, type OutreachKind } from "../outreach/messages";
+import { parseManualDemoUrl } from "../publishing/manual";
 
 /**
  * Operações de escrita. Toda entrada passa pelo schema Zod antes de gravar —
@@ -294,20 +304,70 @@ export function applyGeneratedLeadDemo(leadId: ID, result: GenerationResult, exp
     const lead = db.leads.find((item) => item.id === leadId);
     if (!lead) throw new Error("Lead removido durante a geração.");
     const previous = lead.demo;
-    if (previous?.creation?.id === generated.creation.id) { saved = previous; return db; }
+    if ((generated.creation && previous?.creation?.id === generated.creation.id) || (generated.site && previous?.site?.id === generated.site.id)) { saved = previous; return db; }
     if (demoRevision(previous) !== expectedRevision) throw new Error("A demo foi editada durante a geração. Gere novamente para aplicar ao conteúdo atual.");
     if (previous?.status === "rejected") throw new Error(REJECTED_DEMO);
     const base = previous ?? createLeadDemo(lead);
     const messageWasEdited = previous && previous.message !== previous.generatedMessage && previous.message !== defaultDemoMessage(previous.business)
       && !(previous.conceptId && previous.message === approvedConcepts[previous.conceptId].message);
-    saved = leadDemoSchema.parse({ ...base, version: 5, design: undefined, conceptId: undefined, creation: generated.creation,
+    // V6 grava só a referência do site (o código fica imutável no armazenamento de sites; o anterior continua lá).
+    const presentation = generated.site ? { version: 6, creation: undefined, site: generated.site } : { version: 5, creation: generated.creation, site: undefined };
+    saved = leadDemoSchema.parse({ ...base, design: undefined, conceptId: undefined, ...presentation, textProvider: generated.textProvider ?? "codex", imageProvider: generated.imageProvider ?? "codex",
       message: messageWasEdited ? previous.message : generated.message, generatedMessage: generated.message,
-      status: "pending", approvedAt: null, approvedBy: null, updatedAt: nowIso() });
+      status: "pending", approvedAt: null, approvedBy: null, updatedAt: nowIso(),
+      // A revisão esperada garante que os ajustes pendentes são exatamente os que a geração recebeu.
+      adjustments: undefined, appliedAdjustments: previous?.adjustments?.length ? previous.adjustments : undefined });
     const issues = demoCreativeIssues({ ...saved, message: generated.message }, db.leads.flatMap((item) => item.demo ? [item.demo] : []));
     if (issues.length) throw new Error(`A criação ainda contém repetições. ${issues.join(" ")}`);
     return { ...db, leads: db.leads.map((item) => item.id === leadId ? { ...item, demo: saved, updatedAt: nowIso() } : item) };
   });
   return saved!;
+}
+
+/**
+ * Copia para o lead o resumo da publicação confirmado pelo servidor (Coolify). Não mexe em `demo.updatedAt`,
+ * aprovação ou mensagem: publicar é uma etapa independente e não pode invalidar uma geração em andamento.
+ */
+export function applyDemoPublication(leadId: ID, publication: DemoPublication): boolean {
+  const next = demoPublicationSchema.parse(publication);
+  let changed = false;
+  commit((db) => {
+    const lead = db.leads.find((item) => item.id === leadId);
+    if (!lead?.demo) return db;
+    const comparable = (value?: DemoPublication) => value ? JSON.stringify({ ...value, syncedAt: null }) : null;
+    if (comparable(lead.demo.publication) === comparable(next)) return db;
+    changed = true;
+    const demo = leadDemoSchema.parse({ ...lead.demo, publication: next });
+    return { ...db, leads: db.leads.map((item) => item.id === leadId ? { ...item, demo, updatedAt: nowIso() } : item) };
+  });
+  return changed;
+}
+
+/**
+ * Registra (ou remove, com `url` nulo) o link de uma publicação manual da versão atual da demo V6.
+ * Usado quando o Coolify não está configurado: o administrador publica o ZIP por conta própria.
+ * Uma publicação do Coolify existente não é substituída.
+ */
+export function setManualDemoPublication(leadId: ID, url: string | null): DemoPublication | null {
+  let saved: DemoPublication | null = null;
+  commit((db) => {
+    const lead = db.leads.find((item) => item.id === leadId);
+    const demo = lead?.demo;
+    if (!lead || !demo || demo.version !== 6 || !demo.site) throw new Error("Só demos V6 geradas podem receber link publicado.");
+    if (demo.publication?.coolifyAppUuid) throw new Error("Esta demo já é publicada pelo Coolify. Use os controles de publicação.");
+    let publication: DemoPublication | undefined;
+    if (url) {
+      const parsed = parseManualDemoUrl(url);
+      if (!parsed.ok) throw new Error(parsed.error);
+      const at = nowIso();
+      publication = demoPublicationSchema.parse({ status: "published", siteId: demo.site.id, publishedSiteId: demo.site.id, url: parsed.url,
+        domain: parsed.domain, coolifyAppUuid: null, lastDeployAt: at, syncedAt: at });
+      saved = publication;
+    }
+    const next = leadDemoSchema.parse({ ...demo, publication });
+    return { ...db, leads: db.leads.map((item) => item.id === leadId ? { ...item, demo: next, updatedAt: nowIso() } : item) };
+  });
+  return saved;
 }
 
 function updateLeadDemo(leadId: ID, update: (demo: LeadDemo, db: Database) => LeadDemo) {
@@ -339,6 +399,21 @@ export function approveLeadDemo(leadId: ID) {
     const issues = demoCreativeIssues(demo, db.leads.flatMap((lead) => lead.demo ? [lead.demo] : []));
     if (issues.length) throw new Error(`Revisão criativa pendente. ${issues.join(" ")}`);
     return { ...demo, status: "approved", approvedAt: nowIso(), updatedAt: nowIso(), approvedBy: demoReviewer(db) };
+  });
+}
+
+/** Revisão técnica opcional, sem registrar aprovação humana nem contato com o cliente. */
+export function approveLeadDemoAutomatically(leadId: ID, expectedRevision: string) {
+  commit((db) => {
+    const lead = db.leads.find((item) => item.id === leadId);
+    if (!lead?.demo || demoRevision(lead.demo) !== expectedRevision) throw new Error("A demo foi alterada durante a preparação; revise a versão atual manualmente.");
+    const issues = [...automaticReviewIssues(lead.demo), ...demoCreativeIssues(lead.demo, db.leads.flatMap((item) => item.demo ? [item.demo] : []))];
+    if (issues.length) throw new Error(issues.join(" "));
+    if (lead.demo.status === "approved") return db;
+    const t = nowIso();
+    const demo = leadDemoSchema.parse({ ...lead.demo, status: "approved", approvedAt: t, approvedBy: AUTOMATIC_DEMO_REVIEWER, updatedAt: t });
+    const activity: Activity = { id: uid("act"), leadId, clientId: null, projectId: null, type: "nota", description: `${AUTOMATIC_DEMO_REVIEWER}: demo e mensagem preparadas. Nenhuma mensagem foi enviada. Confira a prévia antes do envio manual.`, dueAt: null, completedAt: t, createdAt: t };
+    return { ...db, leads: db.leads.map((item) => item.id === leadId ? { ...item, demo, updatedAt: t } : item), activities: [activity, ...db.activities] };
   });
 }
 
@@ -375,6 +450,34 @@ export function revokeDemoApproval(leadId: ID) {
   updateLeadDemo(leadId, (demo) => {
     if (demo.status === "rejected") throw new Error(REJECTED_DEMO);
     return { ...demo, status: "pending", approvedAt: null, approvedBy: null, updatedAt: nowIso() };
+  });
+}
+
+/** Registra uma solicitação humana; não dispara IA nem envia mensagens. */
+export function requestDemoChanges(leadId: ID, feedback: string) {
+  const note = activityInputSchema.parse({ type: "nota", description: `Ajuste da demo: ${feedback.trim()}`, dueAt: null, completed: true });
+  if (feedback.trim().length < 3) throw new Error("Descreva o ajuste em pelo menos 3 caracteres.");
+  commit((db) => {
+    const lead = db.leads.find((item) => item.id === leadId);
+    if (!lead?.demo) throw new Error("Este lead não tem demo.");
+    if (lead.demo.status === "rejected") throw new Error(REJECTED_DEMO);
+    const t = nowIso();
+    const adjustment: DemoAdjustment = { id: uid("adj"), at: t, text: feedback.trim(), siteId: lead.demo.site?.id ?? null };
+    const adjustments = [...(lead.demo.adjustments ?? []), adjustment].slice(-MAX_DEMO_ADJUSTMENTS);
+    const demo = leadDemoSchema.parse({ ...lead.demo, adjustments, status: "pending", approvedAt: null, approvedBy: null, updatedAt: t });
+    const activity: Activity = { id: uid("act"), leadId, clientId: null, projectId: null, type: "nota", description: note.description, dueAt: null, completedAt: t, createdAt: t };
+    return { ...db, leads: db.leads.map((item) => item.id === leadId ? { ...item, demo, updatedAt: t } : item), activities: [activity, ...db.activities] };
+  });
+}
+
+/** Remove um pedido de ajuste ainda não aplicado (registrado por engano). A nota no histórico do CRM é mantida. */
+export function removeDemoAdjustment(leadId: ID, adjustmentId: string) {
+  commit((db) => {
+    const lead = db.leads.find((item) => item.id === leadId);
+    if (!lead?.demo?.adjustments?.some((item) => item.id === adjustmentId)) return db;
+    const adjustments = lead.demo.adjustments.filter((item) => item.id !== adjustmentId);
+    const demo = leadDemoSchema.parse({ ...lead.demo, adjustments: adjustments.length ? adjustments : undefined, updatedAt: nowIso() });
+    return { ...db, leads: db.leads.map((item) => item.id === leadId ? { ...item, demo, updatedAt: nowIso() } : item) };
   });
 }
 
@@ -416,6 +519,26 @@ export function markDemoManuallySent(leadId: ID, origin: string) {
     const demo = leadDemoSchema.parse({ ...lead.demo, updatedAt: t, lastManualSend: { at: t, by, phone, body: lead.demo.message, text, designVersion: lead.demo.version } });
     const activity: Activity = { id: uid(), leadId, clientId: null, projectId: null, type: "whatsapp", description: MANUAL_DEMO_ACTIVITY, dueAt: null, completedAt: t, createdAt: t };
     return { ...db, leads: db.leads.map((l) => l.id === leadId ? { ...l, demo, lastContactAt: t, stage: l.stage === "novo" || l.stage === "qualificado" ? "contatado" : l.stage, updatedAt: t } : l), activities: [activity, ...db.activities] };
+  });
+}
+
+/**
+ * Registra uma mensagem de abordagem que o operador declarou ter enviado manualmente (WhatsApp).
+ * Nada é enviado pelo Sellora. O primeiro contato move Novo/Qualificado → Contatado.
+ */
+export function markOutreachManuallySent(leadId: ID, kind: OutreachKind, text: string) {
+  commit((db) => {
+    const lead = db.leads.find((l) => l.id === leadId);
+    if (!lead) throw new Error("Lead não encontrado.");
+    if (text.trim().length < 10) throw new Error("Escreva a mensagem antes de registrar o envio.");
+    if (!normalizeWhatsappPhone(lead.phone)) throw new Error("Confirme um telefone válido antes de registrar o envio.");
+    const description = outreachActivityDescription(kind, text);
+    // Clique repetido no mesmo texto não duplica a atividade.
+    if (db.activities.some((a) => a.leadId === leadId && a.description === description)) return db;
+    const t = nowIso();
+    const activity: Activity = { id: uid("act"), leadId, clientId: null, projectId: null, type: "whatsapp", description, dueAt: null, completedAt: t, createdAt: t };
+    const stage = kind === "first_contact" && (lead.stage === "novo" || lead.stage === "qualificado") ? "contatado" : lead.stage;
+    return { ...db, leads: db.leads.map((l) => l.id === leadId ? { ...l, lastContactAt: t, stage, updatedAt: t } : l), activities: [activity, ...db.activities] };
   });
 }
 
@@ -568,6 +691,7 @@ export function closeSale(proposalId: ID): SaleResult {
       publishedAt: null,
       deliveredAt: null,
       contractCancelledAt: null,
+      site: null,
       notes: proposal.scope ?? "",
       createdAt: t,
       updatedAt: t,
@@ -584,6 +708,7 @@ export function closeSale(proposalId: ID): SaleResult {
       notes: "",
       payments: [],
       cancelled: false,
+      sourceKey: null,
       createdAt: t,
       updatedAt: t,
     }));
@@ -641,6 +766,7 @@ export function createProject(input: ProjectInput): Project {
     publishedAt: data.publishedUrl ? t : null,
     deliveredAt: null,
     contractCancelledAt: null,
+    site: null,
     id: uid("proj"),
     createdAt: t,
     updatedAt: t,
@@ -888,7 +1014,7 @@ export function createTransaction(input: TransactionInput, settleNow?: SettleNow
   const t = nowIso();
   const payments = settleNow ? [{ id: uid("pay"), ...paymentInputSchema.parse({ amount: data.amount, date: settleNow.date, method: settleNow.method ?? "", note: settleNow.note ?? "" }) }] : [];
   if (settleNow) guardDuplicate(`new|${data.kind}|${data.description.toLowerCase()}|${cents(data.amount)}|${dayOf(settleNow.date)}`);
-  const tx: Transaction = { ...data, payments, cancelled: false, id: uid("tx"), createdAt: t, updatedAt: t };
+  const tx: Transaction = { ...data, payments, cancelled: false, sourceKey: null, id: uid("tx"), createdAt: t, updatedAt: t };
   commit((db) => ({ ...db, transactions: [tx, ...db.transactions] }));
   return tx;
 }
@@ -964,6 +1090,80 @@ export function setTransactionCancelled(id: ID, cancelled: boolean) {
     activities: [financeLog(tx, `${cancelled ? "lançamento cancelado" : "lançamento reativado"} — “${tx.description}” (${brl(tx.amount)})`), ...db.activities],
     transactions: db.transactions.map((x) => (x.id === id ? { ...x, cancelled, updatedAt: nowIso() } : x)),
   }));
+}
+
+/* ───────────────────────────── Sites vendidos (Fase 2A) ───────────────────────────── */
+
+function siteLog(project: Pick<Project, "clientId" | "id">, description: string): Activity {
+  const t = nowIso();
+  return { id: uid("act"), leadId: null, clientId: project.clientId, projectId: project.id, type: "nota", description: `Site: ${description}`.slice(0, 500), dueAt: null, completedAt: t, createdAt: t };
+}
+
+/**
+ * Grava o site no ar do projeto: domínio, provedor, status, renovação e custos.
+ * O endereço público continua em `publishedUrl` (o mesmo campo do formulário do projeto).
+ * Cadastro e mudança de status ficam no histórico do projeto. Nada é publicado aqui.
+ */
+export function updateProjectSite(projectId: ID, input: ProjectSiteInput): Project {
+  const { publishedUrl, ...site } = projectSiteInputSchema.parse(input);
+  const current = getDb().projects.find((p) => p.id === projectId);
+  if (!current) throw new Error("Projeto não encontrado.");
+  const t = nowIso();
+  // A autorização do portfólio (2B) tem formulário próprio: editar o site não mexe nela.
+  const portfolio = current.site?.portfolio;
+  const saved: Project = { ...current, publishedUrl, publishedAt: publishedUrl ? (current.publishedAt ?? t) : null, site: { ...site, ...(portfolio ? { portfolio } : {}), updatedAt: t }, updatedAt: t };
+  const before = current.site?.status;
+  const label = (s: keyof typeof sitePublicationMeta) => sitePublicationMeta[s].label;
+  const log = before === site.status ? [] : [siteLog(saved, before ? `status ${label(before)} → ${label(site.status)}` : `cadastrado (${label(site.status)})`)];
+  commit((db) => ({ ...db, activities: [...log, ...db.activities], projects: db.projects.map((p) => (p.id === projectId ? saved : p)) }));
+  return saved;
+}
+
+/**
+ * Registra a resposta do cliente sobre o portfólio (autorização, data e como foi
+ * obtida), o texto e se o nome aparece. Mudança de resposta fica no histórico.
+ */
+export function updateProjectPortfolio(projectId: ID, input: PortfolioInput): Project {
+  const data = portfolioEntrySchema.parse(input);
+  const current = getDb().projects.find((p) => p.id === projectId);
+  if (!current) throw new Error("Projeto não encontrado.");
+  if (!current.site) throw new Error("Cadastre o site no ar antes de registrar o portfólio.");
+  const t = nowIso();
+  const saved: Project = { ...current, site: { ...current.site, portfolio: data, updatedAt: t }, updatedAt: t };
+  const changed = portfolioOf(current.site).consent !== data.consent;
+  const verb = { autorizado: "portfólio autorizado pelo cliente", recusado: "cliente não autorizou o portfólio", nao_pedido: "autorização do portfólio removida" }[data.consent];
+  const what = `${verb}${data.decidedOn ? ` em ${formatCalendarDate(data.decidedOn)}` : ""}${data.evidence ? ` — ${data.evidence}` : ""}`;
+  commit((db) => ({ ...db, activities: changed ? [siteLog(saved, what), ...db.activities] : db.activities, projects: db.projects.map((p) => (p.id === projectId ? saved : p)) }));
+  return saved;
+}
+
+/**
+ * Lança no financeiro os vencimentos de custo do site que o usuário viu na tela
+ * (despesas a pagar, sem pagamento registrado). Idempotente: a pendência é
+ * recalculada dentro da gravação e vencimento já lançado — ou cancelado — fica de fora.
+ */
+export function postSiteCosts(projectId: ID, keys: readonly string[], now: Date = new Date()): Transaction[] {
+  const project = getDb().projects.find((p) => p.id === projectId);
+  if (!project) throw new Error("Projeto não encontrado.");
+  if (!project.site) throw new Error("Cadastre o site do projeto antes de lançar custos.");
+  const wanted = new Set(keys);
+  let created: Transaction[] = [];
+  commit((db) => {
+    const p = db.projects.find((x) => x.id === projectId);
+    if (!p) return db;
+    const t = nowIso();
+    created = pendingSiteCosts(p, db.transactions, now)
+      .filter((o) => wanted.has(o.key))
+      .map((o) => {
+        const data = transactionInputSchema.parse({ kind: "custo", clientId: p.clientId, projectId: p.id, description: o.description, amount: o.amount, dueDate: fromInputDate(o.due), category: o.category, notes: "" });
+        return { ...data, payments: [], cancelled: false, sourceKey: o.key, id: uid("tx"), createdAt: t, updatedAt: t };
+      });
+    if (!created.length) return db;
+    const total = created.reduce((sum, x) => sum + cents(x.amount), 0) / 100;
+    const what = created.length === 1 ? `custo do site lançado — “${created[0].description}” (${brl(total)})` : `${created.length} custos do site lançados (${brl(total)})`;
+    return { ...db, activities: [financeLog({ clientId: p.clientId, projectId: p.id }, what), ...db.activities], transactions: [...created, ...db.transactions] };
+  });
+  return created;
 }
 
 /**

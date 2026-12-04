@@ -3,7 +3,36 @@ import type { Lead } from "../types";
 import { uid } from "../utils";
 import { createDemoPersonalization, demoPersonalizationSchema } from "./personalization";
 import { approvedConceptIdSchema, approvedConcepts, conceptMatchesBusiness, findApprovedConcept, type ApprovedConceptId } from "./concepts";
-import { generatedCreationSchema, type GeneratedCreation } from "./creation";
+import { storedImageProviderSchema, demoTextProviderSchema, generatedCreationSchema, type GeneratedCreation } from "./creation";
+import { siteRefSchema, type SiteRef } from "./v6/schema";
+import { publicationStatusSchema } from "../publishing/types";
+
+/**
+ * Resumo da publicação (Coolify) guardado junto ao lead. A fonte da verdade é o registro do servidor
+ * (<dados>/publications); este resumo só existe para a ficha, o link copiado e a exportação do CRM.
+ */
+export const demoPublicationSchema = z.object({
+  status: publicationStatusSchema,
+  siteId: z.uuid(),
+  publishedSiteId: z.uuid().nullable(),
+  url: z.url().refine((url) => /^https?:\/\//.test(url), "Endereço publicado inválido.").nullable(),
+  domain: z.string().max(253).nullable(),
+  coolifyAppUuid: z.string().max(64).nullable(),
+  lastDeployAt: z.iso.datetime({ offset: true }).nullable(),
+  syncedAt: z.iso.datetime({ offset: true }),
+});
+export type DemoPublication = z.infer<typeof demoPublicationSchema>;
+
+/** Pedido de ajuste do administrador. Pendente até a próxima geração, que o recebe como prioridade. */
+export const demoAdjustmentSchema = z.object({
+  id: z.string().min(1).max(64),
+  at: z.iso.datetime({ offset: true }),
+  text: z.string().trim().min(3).max(480),
+  /** Versão (site V6) que o administrador estava vendo ao pedir o ajuste. */
+  siteId: z.uuid().nullable(),
+});
+export type DemoAdjustment = z.infer<typeof demoAdjustmentSchema>;
+export const MAX_DEMO_ADJUSTMENTS = 10;
 
 // Lista explícita: observações, e-mail, score e dados do CRM nunca entram na prévia.
 export const demoBusinessSchema = z.object({
@@ -18,7 +47,7 @@ export const demoBusinessSchema = z.object({
 export type DemoBusiness = z.infer<typeof demoBusinessSchema>;
 export const demoMessageSchema = z.string().trim().min(10, "Escreva ao menos 10 caracteres.").max(2000, "Use até 2.000 caracteres.");
 export const CURRENT_DEMO_VERSION = 4;
-export const demoDesignVersionSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]);
+export const demoDesignVersionSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]);
 export const leadDemoSchema = z.object({
   id: z.uuid(),
   version: demoDesignVersionSchema,
@@ -26,6 +55,17 @@ export const leadDemoSchema = z.object({
   design: demoPersonalizationSchema.optional(),
   conceptId: approvedConceptIdSchema.optional(),
   creation: generatedCreationSchema.optional(),
+  /** V6: referência ao site com código próprio (arquivos imutáveis em <dados>/sites/<id>). */
+  site: siteRefSchema.optional(),
+  /** Publicação no Coolify (etapa independente da geração; não altera aprovação nem revisão). */
+  publication: demoPublicationSchema.optional(),
+  /** Pedidos de ajuste ainda não aplicados: a próxima geração os lê antes de planejar a nova versão. */
+  adjustments: z.array(demoAdjustmentSchema).max(MAX_DEMO_ADJUSTMENTS).optional(),
+  /** Pedidos que a geração desta versão recebeu (histórico do que foi pedido para chegar aqui). */
+  appliedAdjustments: z.array(demoAdjustmentSchema).max(MAX_DEMO_ADJUSTMENTS).optional(),
+  /** Uso interno do CRM (comparação Codex × Claude). Não entra no link público. */
+  textProvider: demoTextProviderSchema.optional(),
+  imageProvider: storedImageProviderSchema.optional(),
   message: demoMessageSchema,
   generatedMessage: demoMessageSchema.optional(),
   /** rejected = demo recusada pelo operador: sai da fila e não pode ser aprovada nem enviada até ser restaurada. */
@@ -46,14 +86,15 @@ export const leadDemoSchema = z.object({
 export type LeadDemo = z.infer<typeof leadDemoSchema>;
 
 export function demoRevision(demo: LeadDemo | null | undefined): string | null {
-  return demo ? JSON.stringify([demo.id, demo.updatedAt, demo.message, demo.status, demo.creation?.id, demo.lastManualSend?.at]) : null;
+  return demo ? JSON.stringify([demo.id, demo.updatedAt, demo.message, demo.status, demo.creation?.id, demo.site?.id, demo.lastManualSend?.at]) : null;
 }
 
-function validPresentation(doc: { version: number; business: DemoBusiness; design?: z.infer<typeof demoPersonalizationSchema>; conceptId?: ApprovedConceptId; creation?: GeneratedCreation }): boolean {
+function validPresentation(doc: { version: number; business: DemoBusiness; design?: z.infer<typeof demoPersonalizationSchema>; conceptId?: ApprovedConceptId; creation?: GeneratedCreation; site?: SiteRef }): boolean {
   // v3 com `design` = personalização; v3 sem `design` = direção por tipo de negócio (kinds.ts), ambas aceitas.
   if (doc.version === 3) return true;
   if (doc.version === 4) return !!doc.conceptId && conceptMatchesBusiness(doc.conceptId, doc.business);
   if (doc.version === 5) return !!doc.creation;
+  if (doc.version === 6) return !!doc.site;
   return true;
 }
 
@@ -77,6 +118,8 @@ export function demoPreviewUrl(demo: LeadDemo, origin: string): string {
   if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) throw new Error("Endereço de prévia inválido.");
   const business = demoBusinessSchema.parse(demo.business);
   const valid = leadDemoSchema.parse(demo);
+  // V6: o próprio site gravado é a prévia (os mesmos arquivos do visualizador de código e do ZIP).
+  if (valid.version === 6 && valid.site) return `${base.origin}/sites/${valid.site.id}/index.html`;
   const bytes = new TextEncoder().encode(JSON.stringify({ version: valid.version, business, ...(valid.version === 3 ? { design: valid.design } : {}), ...(valid.version === 4 ? { conceptId: valid.conceptId } : {}), ...(valid.version === 5 ? { creation: valid.creation } : {}) }));
   const encoded = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return `${base.origin}/demo#${encoded}`;
@@ -96,9 +139,19 @@ export function parseDemoDocument(fragment: string): z.infer<typeof demoDocument
 
 export function parseDemoFragment(fragment: string): DemoBusiness | null { return parseDemoDocument(fragment)?.business ?? null; }
 
+/**
+ * Endereço público confirmado da demo atual: só quando a publicação foi verificada e corresponde ao site
+ * que está no lead (uma versão nova ainda não publicada não usa o link da anterior).
+ */
+export function publishedDemoUrl(demo: LeadDemo): string | null {
+  const publication = demo.publication;
+  if (demo.version !== 6 || !demo.site || !publication?.url) return null;
+  return publication.status === "published" && publication.publishedSiteId === demo.site.id ? publication.url : null;
+}
+
 export function demoMessageForCopy(demo: LeadDemo, origin: string): string {
   const valid = leadDemoSchema.parse(demo);
   if (valid.status === "rejected") throw new Error("Esta demo foi recusada. Restaure e aprove antes de enviar.");
   if (valid.status !== "approved") throw new Error("A mensagem precisa de aprovação antes de ser copiada para envio.");
-  return `${valid.message}\n\nDemonstração não oficial: ${demoPreviewUrl(valid, origin)}`;
+  return `${valid.message}\n\nDemonstração não oficial: ${publishedDemoUrl(valid) ?? demoPreviewUrl(valid, origin)}\nAs imagens são ilustrativas e as informações precisam ser confirmadas por vocês.`;
 }

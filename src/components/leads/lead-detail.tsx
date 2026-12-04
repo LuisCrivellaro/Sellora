@@ -20,6 +20,9 @@ import type { Lead } from "@/lib/types";
 import { Money } from "@/components/ui/money";
 import { dashboardTone as tone } from "@/lib/visualization";
 import { LeadDemoPanel } from "@/components/demos/lead-demo-panel";
+import { OutreachPanel } from "@/components/outreach/outreach-panel";
+import { SiteAuditPanel } from "@/components/audit/site-audit-panel";
+import { DemoComparisonPanel } from "@/components/audit/demo-comparison-panel";
 
 function Info({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -153,6 +156,9 @@ export function LeadDetail({ lead, open, onOpenChange, onEdit }: { lead: Lead | 
             </div>
           )}
 
+          <SiteAuditPanel key={`audit:${lead.id}`} lead={lead} />
+          {lead.demo?.status !== "rejected" && <DemoComparisonPanel lead={lead} />}
+          {lead.stage !== "ganho" && <OutreachPanel key={lead.id} lead={lead} />}
           <LeadDemoPanel key={`${lead.id}:${lead.demo?.id ?? "empty"}:${lead.demo?.updatedAt ?? ""}`} lead={lead} />
           <ActivityPanel target={{ leadId: lead.id }} activities={activities} />
         </div>

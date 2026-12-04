@@ -1,6 +1,7 @@
 import { requireLocalDemoAccess } from "@/lib/demos/generation-access";
 import { DemoBusyError, generationRequestSchema, startDemoGeneration } from "@/lib/demos/generation-server";
 import { json } from "@/lib/prospecting/access";
+import { CloudBudgetError } from "@/lib/ai/store";
 
 export const runtime = "nodejs";
 export async function POST(request: Request) {
@@ -14,6 +15,7 @@ export async function POST(request: Request) {
     return json({ job: await startDemoGeneration(parsed.data) }, 202);
   } catch (error) {
     if (error instanceof DemoBusyError) return json({ error: error.message }, 429);
+    if (error instanceof CloudBudgetError) return json({ error: error.message }, 409);
     return json({ error: error instanceof SyntaxError ? "Requisição inválida." : "Não foi possível iniciar o gerador local." }, 400);
   }
 }

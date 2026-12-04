@@ -28,3 +28,36 @@ O Sellora executa a skill com a conta ChatGPT do Codex local, produz JSON valida
 O teste real usou dois leads fictícios do mesmo segmento com uma foto e uma mensagem repetidas em contexto isolado. A ação individual da revisão gerou para **Studio Horizonte de Teste** a abertura “O espelho é só o começo.” e uma natureza-morta de espelho e vidro azul, com origem `4bf7cae2d4008078b3715f189f76b5e5e008668a482c5f6b670fdf41a6b89ba7`. A imagem foi criada pelo Codex acionado pelo aplicativo, sem uma aprovação intermediária da imagem. A mensagem editada no teste foi conservada e a nova demo permaneceu pendente.
 
 Capturas e resultado local em `test-results/runtime-generator/`. A prévia, a miniatura, a recarga, as âncoras e as larguras 360, 768 e 1440 px foram verificadas. Os seis layouts suportados também passaram pelas três larguras e por reflow com zoom de 200% em 1440 px. O lote e seu histórico sequencial, idempotência, edição concorrente, proteção da conta local e falha por limite foram verificados nos testes automatizados. A retomada da revisão do resultado usou o trabalho já concluído para repetir a QA sem consumir outra geração de imagem. Esse teste não substitui a revisão criativa de cada futura demo.
+
+## Demos V6 de teste em 2026-11-12 (negócios fictícios "… Teste Sellora")
+
+Sites locais em `.sellora-data/sites/<id>` (fora do Git). Textos e código: Claude Sonnet 5.5; imagens: Codex (3 por demo).
+
+| Demo | Site | Hero (arquétipo) | Fontes | Observação |
+| --- | --- | --- | --- | --- |
+| Barbearia, Campinas/SP | `f2d9b0ce-…` | foto-painel (painel creme no canto inferior esquerdo) | Big Shoulders Display + Figtree | Telefone válido: WhatsApp e ligação |
+| Restaurante, Ribeirão Preto/SP | `871275a1-…` | foto-painel (faixa escura) | Young Serif + Hanken Grotesk | Telefone inválido no teste: "Ligar para" sem número (bug corrigido depois) |
+| Clínica odontológica, Sorocaba/SP | `9469cd61-…` | foto-painel (painel creme) | Young Serif + Figtree | Mesmo bug do telefone |
+| Oficina Motor Certo (lead fictício do CRM de demonstração), Sumaré/SP | `562f0fac-…` | colunas (texto à esquerda, foto recortada à direita) | Big Shoulders Display + corpo sem serifa | Gerada pela UI; telefone fictício válido do seed: WhatsApp e ligação |
+| Pet Shop, Indaiatuba/SP (no `.exe`, perfil isolado) | `dd4ed016-…` | tipografico | serifada de destaque + Figtree | Histórico vazio no perfil isolado |
+| Restaurante v2 | `fd67a0e7-…` | tipografico (fundo verde, título gigante, foto em faixa) | Bricolage Grotesque + Source Serif 4 | Depois da rotação de arquétipos e da correção do telefone: só "Ver como chegar" |
+
+Achado da comparação: as três primeiras variavam paleta e tipografia, mas repetiam a estrutura do hero. O guia V6 passou a exigir um arquétipo nomeado e o gerador recusa o arquétipo das duas demos mais recentes de qualquer segmento. Fontes já usadas no acervo de teste: Young Serif aparece duas vezes (restaurante e clínica), um ponto a vigiar se a repetição de fontes entre segmentos virar padrão.
+
+## Identidade estruturada e calibração (2026-11-13)
+
+O V6 passou a gravar em cada demo uma identidade visual (`summary.identity`: arquétipo do hero, funções das seções, fontes e categoria, tom, fundo e destaque, proporção da imagem, palavras do estilo fotográfico, título sem nome/cidade, chamadas). A comparação (`src/lib/demos/v6/identity.ts`) pesa hero 22%, seções 20%, tipografia 16%, paleta 12%, título 10%, imagem 8%, fotografia 6% e chamadas 6%. Repetição: ≥ 62% no mesmo segmento, ≥ 72% entre segmentos; "parecida" (nota para revisão): ≥ 45% e ≥ 50%. Estrutura igual com troca de cor é tratada como repetição.
+
+Calibração com os briefs reais das cinco demos de teste acima (fixture `src/lib/demos/v6/fixtures/calibration-history.json`, só campos de comparação):
+
+| Par | Semelhança | Veredito | Por quê |
+| --- | --- | --- | --- |
+| Restaurante v1 × Clínica | 81% | repetição com troca de cor | mesmo hero foto-painel, mesmo esqueleto, Young Serif nas duas |
+| Barbearia × Clínica | 72% | repetida | mesmo hero e esqueleto, paleta creme |
+| Barbearia × Restaurante v1 | 68% | parecida | mesmo hero; fontes diferentes |
+| Oficina × Barbearia | 53% | parecida | hero diferente, mas Big Shoulders + Figtree e o mesmo esqueleto |
+| Restaurante v2 × Restaurante v1 | 26% | distinta | tipográfico, fundo escuro, outras fontes e seções |
+
+Regras de acervo aplicadas além da comparação par a par: hero fora das duas demos mais recentes; fonte de destaque fora das quatro mais recentes e do mesmo segmento; fonte de leitura em no máximo uma das quatro mais recentes; esqueleto de funções de seção em no máximo uma das seis mais recentes. Com essas regras, a oficina e a clínica teriam sido replanejadas antes do código (teste `identity.test.ts`).
+
+Limites: demos gravadas antes de 2026-11-13 só têm hero, fontes, paleta, seções e título — a comparação usa esses eixos e o relatório informa quantas demos tinham identidade parcial. O histórico comparado é o do CRM e o dos trabalhos salvos neste computador; demos de outros computadores não entram. Qualidade estética, adequação da imagem e naturalidade do texto continuam na revisão humana (capturas no relatório).

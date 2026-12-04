@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { logEvent } from "../logging/logger";
 import type { Database } from "../types";
 import { createSupabaseServerClient } from "../supabase/server";
 import { isSupabaseConfigured } from "../supabase/config";
@@ -47,8 +48,13 @@ async function requireUser(): Promise<{ supabase: SupabaseClient; email: string 
   return { supabase, email: typeof claims.email === "string" ? claims.email : "" };
 }
 
+/** Onde a validação falhou (caminho e código), sem os valores dos registros. */
+function issueSummary(error: z.ZodError) {
+  return error.issues.slice(0, 3).map((i) => ({ path: i.path.slice(0, 4).join("."), code: i.code }));
+}
+
 function dbFailure(context: string, error: { code?: string; message?: string }): ActionFailure {
-  console.error(`[sellora:${context}]`, error.code ?? "", error.message ?? "");
+  void logEvent("error", "supabase", `${context}_falhou`, { message: error.message ?? "", fields: { code: error.code ?? null } });
   switch (error.code) {
     case "28000":
     case "PGRST301":
@@ -147,7 +153,7 @@ export async function applyChanges(input: unknown): Promise<ActionResult<null>> 
   if ("ok" in auth) return auth;
   const parsed = changeSetSchema.safeParse(input);
   if (!parsed.success) {
-    console.error("[sellora:apply] validação", parsed.error.issues.slice(0, 3));
+    void logEvent("warn", "supabase", "gravacao_recusada", { fields: { issues: issueSummary(parsed.error) } });
     return fail("validation", firstIssue(parsed.error));
   }
   return apply(auth.supabase, parsed.data as ChangeSet, "apply");
@@ -170,7 +176,7 @@ export async function importLocalData(input: unknown): Promise<ActionResult<{ co
   if (!checked.ok) return fail("validation", checked.message);
   const parsed = changeSetSchema.safeParse(databaseToChangeSet(remapIds(checked.db)));
   if (!parsed.success) {
-    console.error("[sellora:import] validação", parsed.error.issues.slice(0, 3));
+    void logEvent("warn", "supabase", "importacao_recusada", { fields: { issues: issueSummary(parsed.error) } });
     const issue = parsed.error.issues[0];
     return fail("validation", `O arquivo tem registros fora do formato (${issue?.path.slice(0, 2).join(" › ") ?? "?"}): ${issue?.message ?? ""}`);
   }

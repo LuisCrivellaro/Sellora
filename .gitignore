@@ -1,4 +1,5 @@
 node_modules/
+.sellora-release.lock
 .next/
 .vercel/
 dist/
@@ -16,5 +17,11 @@ next-env.d.ts
 *.tsbuildinfo
 .desktop-web/
 .sellora-data/
+.sellora-backups/
+# Checkout do Claw3D e estado local da Cloud 3D (recriados por integrations/claw3d/setup.mjs)
+.claw3d/
 release/
 supabase/.temp/
+
+# Skill Taste: kit de assets (34 MB) reinstalável; versiona SKILL.md, references e scripts
+.claude/skills/design-taste-frontend/assets/
