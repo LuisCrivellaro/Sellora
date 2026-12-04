@@ -1,8 +1,8 @@
 # Histórico de atualizações do Sellora
 
-## Próxima atualização
+## 1.9 — 2026-12-04
 
-- Windows: o Sellora passa a ser instalado (instalador só para o usuário, sem pedir administrador) em vez de rodar como `.exe` portátil. O app instalado abre em cerca de 5 s; o portátil se descompactava a cada abertura e levava de 28 s a 2 min. Perfil, `sellora.env`, backups e dados continuam em `%APPDATA%sellora` e não são apagados ao desinstalar. A atualização instala a nova versão por cima e troca os atalhos antigos "Sellora X.Y" pelo atalho "Sellora".
+- Windows: o Sellora passa a ser instalado (instalador só para o usuário, sem pedir administrador) em vez de rodar como `.exe` portátil. O app instalado abre em cerca de 5 s; o portátil se descompactava a cada abertura e levava de 28 s a 2 min. Perfil, `sellora.env`, backups e dados continuam em `%APPDATA%\sellora` e não são apagados ao desinstalar. A atualização instala a nova versão por cima e troca os atalhos antigos "Sellora X.Y" pelo atalho "Sellora".
 
 ## 1.8 — 2026-12-04
 
