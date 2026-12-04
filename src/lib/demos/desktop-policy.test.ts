@@ -81,3 +81,14 @@ it("pacote desliga NODE_OPTIONS, --inspect e ELECTRON_RUN_AS_NODE; a Cloud 3D us
   expect(main).toContain("fork: forkNode");
   expect(main).toContain("utilityProcess.fork(script");
 });
+
+it("Windows sai como instalador por usuário, sem administrador e sem apagar dados ao desinstalar", () => {
+  const builder = JSON.parse(readFileSync(new URL("../../../desktop/builder.json", import.meta.url), "utf8")) as { win: { target: string }; nsis: Record<string, unknown>; portable?: unknown };
+  // O portátil se descompactava no %TEMP% a cada abertura (28–122 s); instalado, abre em segundos.
+  expect(builder.win.target).toBe("nsis");
+  expect(builder.portable).toBeUndefined();
+  expect(builder.nsis).toMatchObject({ oneClick: true, perMachine: false, allowElevation: false, deleteAppDataOnUninstall: false, shortcutName: "Sellora" });
+  const build = readFileSync(new URL("../../../desktop/build.mjs", import.meta.url), "utf8");
+  expect(build).toContain('"--win", "nsis"');
+  expect(build).toContain("-Windows-x64-Instalador.exe");
+});

@@ -1,5 +1,6 @@
 /**
- * Verificação do app empacotado (portátil em release/, depois de `npm run desktop:build`) num perfil temporário:
+ * Verificação do app empacotado (release/win-unpacked depois de `npm run desktop:build`, ou o app instalado em
+ * SELLORA_VERIFY_EXE) num perfil temporário:
  *
  * 1. Tokens do <userData>/sellora.env são cifrados no próprio arquivo (safeStorage: DPAPI no Windows) e o resto fica legível.
  * 2. A chave da nuvem cifrada chega ao servidor local: /api/demos/providers diz keyConfigured sem devolver a chave.
@@ -15,13 +16,11 @@ import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { displayVersion } from "../src/lib/release-version.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const ORIGIN = "http://127.0.0.1:3187";
-const version = JSON.parse(await readFile(path.join(root, "version.json"), "utf8"));
-const executable = path.join(root, `release/Sellora-${displayVersion(version)}-Windows-x64.exe`);
-assert.ok(existsSync(executable), `Portátil não encontrado: ${executable}. Rode npm run desktop:build.`);
+const executable = process.env.SELLORA_VERIFY_EXE || path.join(root, "release", "win-unpacked", "Sellora.exe");
+assert.ok(existsSync(executable), `App não encontrado: ${executable}. Rode npm run desktop:build.`);
 
 const FAKE = { COOLIFY_API_TOKEN: "fake-coolify-token-qa-0000000000", SELLORA_ANTHROPIC_API_KEY: "sk-ant-FAKE-qa-000000000000000000000000" };
 const profile = await mkdtemp(path.join(tmpdir(), "sellora-config-qa-"));
@@ -42,14 +41,14 @@ let failed = false;
 const pass = (message) => console.log(`PASS ${message}`);
 try {
   let ready = false;
-  // Mesma folga do verify.mjs: o portátil se descompacta a cada abertura (28–122 s medidos).
+  // Mesma folga do verify.mjs para máquinas lentas ou antivírus conferindo arquivos novos.
   const started = Date.now();
   for (const until = started + 300_000; !ready && Date.now() < until;) {
     ready = (await readFile(path.join(profile, "startup.log"), "utf8").catch(() => "")).includes("Ready");
     if (!ready) await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  assert.ok(ready, "O portátil não iniciou o servidor no perfil isolado");
-  console.log(`INFO portátil pronto em ${Math.round((Date.now() - started) / 1000)} s`);
+  assert.ok(ready, "O app não iniciou o servidor no perfil isolado");
+  console.log(`INFO app pronto em ${Math.round((Date.now() - started) / 1000)} s`);
 
   // 1. Cifra no arquivo.
   const sealed = await readFile(configFile, "utf8");

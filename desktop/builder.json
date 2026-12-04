@@ -43,12 +43,21 @@
     "grantFileProtocolExtraPrivileges": false
   },
   "win": {
-    "target": "portable",
-    "artifactName": "Sellora-${version}-Windows-x64.exe",
+    "target": "nsis",
+    "artifactName": "Sellora-${version}-Windows-x64-Instalador.exe",
     "signAndEditExecutable": false
   },
-  "portable": {
-    "requestExecutionLevel": "user"
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "allowElevation": false,
+    "packElevateHelper": false,
+    "createDesktopShortcut": "always",
+    "createStartMenuShortcut": true,
+    "shortcutName": "Sellora",
+    "deleteAppDataOnUninstall": false,
+    "runAfterFinish": true,
+    "differentialPackage": false
   },
   "npmRebuild": false
 }

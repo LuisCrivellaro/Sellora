@@ -1,6 +1,6 @@
 {
   "name": "sellora",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -17,6 +17,7 @@
     "desktop:verify": "node desktop/verify.mjs",
     "desktop:verify-security": "node desktop/verify-security.mjs",
     "desktop:verify-config": "node desktop/verify-config.mjs",
+    "desktop:verify-installer": "node desktop/verify-installer.mjs",
     "release": "node scripts/release.mjs",
     "version:check": "node scripts/check-version.mjs",
     "test:version": "node --test scripts/check-version.test.mjs"
