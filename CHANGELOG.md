@@ -1,6 +1,6 @@
 # Histórico de atualizações do Sellora
 
-## Próxima atualização
+## 1.8 — 2026-12-04
 
 - Dados protegidos: se o CRM salvo no aparelho não puder ser lido (arquivo corrompido, versão diferente ou armazenamento bloqueado), o app não grava mais a demonstração por cima. Guarda uma cópia do conteúdo original, abre vazio, pausa a gravação e oferece restaurar um backup, baixar os dados originais ou começar uma base nova.
 - Backups em Configurações: automático (6 h, diário, semanal ou desligado), manual e de segurança antes de restaurar, restaurar a demonstração ou começar do zero. Cada backup leva o CRM, o histórico do navegador e os arquivos das demos, com SHA-256 por arquivo, verificação de integridade e restauração confirmada que nunca sobrescreve arquivos de demos existentes.
@@ -26,6 +26,7 @@
 - Electron atualizado para 45.6.1 (correções de segurança do Chromium 156 e do V8).
 - Dependências revisadas no `npm audit`: nenhuma vulnerabilidade conhecida nas dependências de produção (SDK da Anthropic 1.17.0) e correções em ferramentas de desenvolvimento (`cross-spawn`, `tar`, `typescript-eslint`).
 - Escritório 3D roda em processos utilitários do Electron e não recebe mais os tokens do `sellora.env` nem chaves de IA ou do Supabase.
+- Verificações do app empacotado esperam até 5 minutos pela abertura do portátil e mostram o tempo medido.
 
 ## 1.7 — 2026-11-16
 
