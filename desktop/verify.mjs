@@ -1,4 +1,5 @@
 import { chromium, expect } from "@playwright/test";
+import { existsSync } from "node:fs";
 import { mkdtemp, readFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -16,14 +17,15 @@ const env = { ...process.env, SELLORA_DATA_DIR: path.join(profile, "demo-generat
 delete env.ELECTRON_RUN_AS_NODE;
 const literal = (value) => `'${value.replaceAll("'", "''")}'`;
 const powershell = (command) => spawnSync("powershell.exe", ["-NoProfile", "-Command", command], { env, windowsHide: true, encoding: "utf8" });
-const executable = path.join(root, `release/Sellora-${displayVersion(version)}-Windows-x64.exe`);
+// Mesmos arquivos que o instalador grava (release/win-unpacked); SELLORA_VERIFY_EXE aponta para um app já instalado.
+const executable = process.env.SELLORA_VERIFY_EXE || path.join(root, "release", "win-unpacked", "Sellora.exe");
+assert.ok(existsSync(executable), `App não encontrado: ${executable}. Rode npm run desktop:build.`);
 const launched = powershell(`Start-Process -FilePath ${literal(executable)} -ArgumentList ${literal(`--user-data-dir="${profile}"`)}`);
 assert.equal(launched.status, 0, launched.stderr);
 const testProcesses = `Get-CimInstance Win32_Process -Filter "Name='Sellora.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains(${literal(profile)}) }`;
 let browser;
 try {
-  // O portátil se descompacta no %TEMP% a cada abertura e o antivírus confere os arquivos antes do
-  // processo principal rodar: medido entre 28 s e 122 s neste Windows. O limite cobre isso com folga.
+  // Folga para máquinas lentas ou antivírus conferindo arquivos novos (o antigo portátil levava até 122 s).
   const launchedAt = Date.now();
   const deadline = launchedAt + 300_000;
   let ready = false;
@@ -31,8 +33,8 @@ try {
     ready = (await readFile(path.join(profile, "startup.log"), "utf8").catch(() => "")).includes("Ready");
     if (!ready) await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  assert.ok(ready, "O portátil não iniciou o servidor no perfil isolado");
-  console.log(`INFO portátil pronto em ${Math.round((Date.now() - launchedAt) / 1000)} s (descompactação + servidor)`);
+  assert.ok(ready, "O app não iniciou o servidor no perfil isolado");
+  console.log(`INFO app pronto em ${Math.round((Date.now() - launchedAt) / 1000)} s (abertura + servidor)`);
   // A janela só é criada depois que o main.mjs confirma a rota de status (logo após o "Ready"): espera o título aparecer.
   let title = "";
   for (const until = Date.now() + 30000; !title.includes(`Sellora ${displayVersion(version)}`) && Date.now() < until;) {
@@ -124,7 +126,7 @@ try {
   console.log("PASS lote explícito inicia dois ids diferentes sem duplicação");
   await mkdir(path.join(root, "test-results"), { recursive: true });
   await page.screenshot({ path: path.join(root, "test-results/release-desktop.png") });
-  console.log(`PASS portátil aberto e versão exibida ${displayVersion(version)}, servidor local e perfis isolados`);
+  console.log(`PASS app aberto e versão exibida ${displayVersion(version)}, servidor local e perfis isolados`);
   await verifyIndependentAgents(browser, "http://127.0.0.1:3187");
   await verifyAutomaticPreparation(browser, "http://127.0.0.1:3187");
   if (process.env.SELLORA_CHAT_QA_APP_DIR) await verifyOfficeChat(process.env.SELLORA_CHAT_QA_APP_DIR);

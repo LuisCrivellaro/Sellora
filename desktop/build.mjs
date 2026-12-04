@@ -38,4 +38,4 @@ async function removeEnv(dir) {
   }
 }
 await removeEnv(target);
-run("node_modules/electron-builder/cli.js", ["--config", "desktop/builder.json", `--config.extraMetadata.version=${packageVersion(version)}`, `--config.win.artifactName=Sellora-${displayVersion(version)}-Windows-x64.exe`, "--win", "portable", "--x64", "--publish", "never"]);
+run("node_modules/electron-builder/cli.js", ["--config", "desktop/builder.json", `--config.extraMetadata.version=${packageVersion(version)}`, `--config.win.artifactName=Sellora-${displayVersion(version)}-Windows-x64-Instalador.exe`, "--win", "nsis", "--x64", "--publish", "never"]);

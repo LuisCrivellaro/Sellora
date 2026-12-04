@@ -69,8 +69,8 @@ async function release() {
     if (await sourceFingerprint() !== fingerprint) throw new Error("Os arquivos mudaram durante a validação. Execute a atualização novamente.");
     const date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
     await writeFile("CHANGELOG.md", changelog.replace("## Próxima atualização", `## ${version} — ${date}`));
-    run("powershell.exe", ["-NoProfile", "-File", path.join(root, "scripts/update-shortcut.ps1"), "-Version", version]);
-    console.log(`Sellora ${displayVersion(previous)} → ${version}. Atualização validada e atalho atualizado.`);
+    run("powershell.exe", ["-NoProfile", "-File", path.join(root, "scripts/install-app.ps1"), "-Version", version]);
+    console.log(`Sellora ${displayVersion(previous)} → ${version}. Atualização validada e instalada (atalho Sellora na Área de Trabalho).`);
   } catch (error) {
     if (backup) for (const [name, contents] of backup) await writeFile(name, contents);
     throw error;
