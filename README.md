@@ -272,8 +272,14 @@ Sem Coolify, com falha na publicação, QA pendente, imagem substituta, revisão
 | Mover no pipeline | Menu "Mover para…" do cartão no Kanban troca a coluna e a etapa persiste | `e2e/leads.spec.ts` |
 | Financeiro › Rentabilidade | Período, base e agrupamento mudam a tabela; o nome do projeto abre o financeiro do projeto | `e2e/finance.spec.ts` |
 | Backup manual | Backup gravado na pasta isolada com manifesto; CRM baixado é JSON com os mesmos leads; servidor fora no meio do pedido mostra "Nada foi alterado" e o botão volta a funcionar | `e2e/backups.spec.ts` |
+| Bloqueio do app | Liga com PIN, bloqueia pelo menu, PIN errado, app reaberto começa bloqueado, bloqueio por inatividade, desligar exige PIN | `e2e/app-lock.spec.ts` |
+| Acessibilidade | axe-core (WCAG 2.0, 2.1 e 2.2 A/AA e boas práticas) nas 10 telas, em computador e celular, e com formulário com erros, ficha do lead, filtros, avisos, menu do usuário e tela de bloqueio abertos; foco volta ao botão ao fechar | `e2e/a11y.spec.ts` |
 
 Como funciona: o Playwright sobe um `next dev` próprio em `127.0.0.1:3195` com `SELLORA_DATA_DIR` e `SELLORA_BACKUP_DIR` numa pasta temporária criada a cada execução e apagada no fim (`SELLORA_E2E_KEEP=1` mantém). Supabase e chave da nuvem ficam vazios à força, então os testes nunca tocam dados reais nem serviço pago; o CRM do modo local vive no navegador, e cada teste começa com a base de demonstração de um perfil novo. Qualquer `console.error` ou erro não tratado na página reprova o teste. Feche um `npm run dev` aberto nesta pasta antes (o Next não deixa dois `next dev` na mesma pasta). Sem Edge (macOS), use `SELLORA_E2E_CHANNEL=chrome npm run test:e2e`. Relatório em `playwright-report/` e rastros das falhas em `test-results/e2e/` (ambos ignorados pelo Git).
+
+`npm run test:e2e:prod` roda os mesmos testes contra o build de produção (`next build` + `next start`, o servidor que o app empacotado usa), com as mesmas variáveis vazias também no build; leva uns 2 minutos a mais e regrava a pasta `.next`.
+
+O axe acha só parte dos problemas de acessibilidade: navegação por teclado e leitor de tela de verdade continuam sendo conferidos à mão.
 
 ## Qualidade e segurança
 Aplicação autenticada; dados reais somente no backend; RLS; validação de formulários; sem chaves no Git; sem scraping agressivo; sem envios em massa ou cobranças automáticas. Publicação automática exige a opção de preparação e Coolify configurado. E2E nos fluxos essenciais, lint, typecheck e build antes da entrega.
