@@ -42,11 +42,14 @@ let failed = false;
 const pass = (message) => console.log(`PASS ${message}`);
 try {
   let ready = false;
-  for (const until = Date.now() + 120_000; !ready && Date.now() < until;) {
+  // Mesma folga do verify.mjs: o portátil se descompacta a cada abertura (28–122 s medidos).
+  const started = Date.now();
+  for (const until = started + 300_000; !ready && Date.now() < until;) {
     ready = (await readFile(path.join(profile, "startup.log"), "utf8").catch(() => "")).includes("Ready");
     if (!ready) await new Promise((resolve) => setTimeout(resolve, 500));
   }
   assert.ok(ready, "O portátil não iniciou o servidor no perfil isolado");
+  console.log(`INFO portátil pronto em ${Math.round((Date.now() - started) / 1000)} s`);
 
   // 1. Cifra no arquivo.
   const sealed = await readFile(configFile, "utf8");

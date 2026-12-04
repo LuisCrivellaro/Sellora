@@ -22,13 +22,17 @@ assert.equal(launched.status, 0, launched.stderr);
 const testProcesses = `Get-CimInstance Win32_Process -Filter "Name='Sellora.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains(${literal(profile)}) }`;
 let browser;
 try {
-  const deadline = Date.now() + 120000;
+  // O portátil se descompacta no %TEMP% a cada abertura e o antivírus confere os arquivos antes do
+  // processo principal rodar: medido entre 28 s e 122 s neste Windows. O limite cobre isso com folga.
+  const launchedAt = Date.now();
+  const deadline = launchedAt + 300_000;
   let ready = false;
   while (!ready && Date.now() < deadline) {
     ready = (await readFile(path.join(profile, "startup.log"), "utf8").catch(() => "")).includes("Ready");
     if (!ready) await new Promise((resolve) => setTimeout(resolve, 500));
   }
   assert.ok(ready, "O portátil não iniciou o servidor no perfil isolado");
+  console.log(`INFO portátil pronto em ${Math.round((Date.now() - launchedAt) / 1000)} s (descompactação + servidor)`);
   // A janela só é criada depois que o main.mjs confirma a rota de status (logo após o "Ready"): espera o título aparecer.
   let title = "";
   for (const until = Date.now() + 30000; !title.includes(`Sellora ${displayVersion(version)}`) && Date.now() < until;) {
