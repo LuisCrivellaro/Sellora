@@ -1,5 +1,9 @@
 # Histórico de atualizações do Sellora
 
+## Próxima atualização
+
+- Windows: o Sellora passa a ser instalado (instalador só para o usuário, sem pedir administrador) em vez de rodar como `.exe` portátil. O app instalado abre em cerca de 5 s; o portátil se descompactava a cada abertura e levava de 28 s a 2 min. Perfil, `sellora.env`, backups e dados continuam em `%APPDATA%sellora` e não são apagados ao desinstalar. A atualização instala a nova versão por cima e troca os atalhos antigos "Sellora X.Y" pelo atalho "Sellora".
+
 ## 1.8 — 2026-12-04
 
 - Dados protegidos: se o CRM salvo no aparelho não puder ser lido (arquivo corrompido, versão diferente ou armazenamento bloqueado), o app não grava mais a demonstração por cima. Guarda uma cópia do conteúdo original, abre vazio, pausa a gravação e oferece restaurar um backup, baixar os dados originais ou começar uma base nova.
