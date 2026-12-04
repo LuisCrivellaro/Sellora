@@ -12,7 +12,12 @@ import { defineConfig } from "@playwright/test";
  *
  * A pasta é criada uma vez no processo principal e herdada pelos workers pela variável
  * de ambiente (o arquivo de configuração é avaliado de novo em cada worker).
+ *
+ * `npm run test:e2e:prod` roda os mesmos testes contra o build de produção (`next build` +
+ * `next start`, como o app empacotado usa), com as mesmas variáveis vazias também no build.
  */
+const PROD = process.env.npm_lifecycle_event === "test:e2e:prod" || process.env.SELLORA_E2E_PROD === "1";
+const NEXT = "node node_modules/next/dist/bin/next";
 const PORT = Number(process.env.SELLORA_E2E_PORT || 3195);
 const baseURL = `http://127.0.0.1:${PORT}`;
 
@@ -47,11 +52,11 @@ export default defineConfig({
     { name: "celular", grep: /@celular/, use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
   ],
   webServer: {
-    command: `node node_modules/next/dist/bin/next dev --port ${PORT} --hostname 127.0.0.1`,
+    command: PROD ? `${NEXT} build && ${NEXT} start --port ${PORT} --hostname 127.0.0.1` : `${NEXT} dev --port ${PORT} --hostname 127.0.0.1`,
     url: `${baseURL}/dashboard`,
     // Um `next dev` já aberto nesta pasta impede outro (trava do Next): feche-o antes.
     reuseExistingServer: false,
-    timeout: 240_000,
+    timeout: PROD ? 600_000 : 240_000,
     stdout: "ignore",
     stderr: "pipe",
     env: {

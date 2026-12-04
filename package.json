@@ -11,6 +11,7 @@
     "doctor": "node scripts/doctor.mjs",
     "test": "node scripts/run-vitest.mjs run",
     "test:e2e": "playwright test",
+    "test:e2e:prod": "playwright test",
     "desktop:build": "node desktop/build.mjs",
     "desktop:start": "electron desktop/main.mjs",
     "desktop:verify": "node desktop/verify.mjs",
@@ -38,6 +39,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.6",

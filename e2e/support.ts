@@ -1,4 +1,5 @@
 import path from "node:path";
+import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 
 /** Pastas da execução atual (criadas em playwright.config.ts e herdadas pelos workers). */
@@ -56,4 +57,17 @@ export async function expectNoHorizontalScroll(page: Page) {
 /** Nome único por teste: evita confundir com os registros fictícios da demonstração. */
 export function uniqueName(prefix: string) {
   return `${prefix} E2E ${Date.now().toString(36).slice(-5)}`;
+}
+
+/** Critérios cobrados: WCAG 2.0/2.1/2.2 níveis A e AA e as boas práticas do axe. */
+export const A11Y_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+
+/**
+ * Roda o axe-core na página como está (diálogos e menus abertos inclusive) e falha listando
+ * cada regra violada com os elementos. Não substitui teclado e leitor de tela de verdade.
+ */
+export async function expectAccessible(page: Page, where: string, { skip = [] }: { skip?: string[] } = {}) {
+  const { violations } = await new AxeBuilder({ page }).withTags(A11Y_TAGS).disableRules(skip).analyze();
+  const report = violations.map((v) => `${v.id} (${v.impact}): ${v.help} → ${v.nodes.slice(0, 3).map((n) => `${n.target.join(" ")} ${n.html.slice(0, 160)}`).join(" | ")}`);
+  expect(report, `violações de acessibilidade em ${where}`).toEqual([]);
 }

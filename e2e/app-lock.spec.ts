@@ -1,7 +1,7 @@
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import type { Browser, Page } from "@playwright/test";
-import { e2eDirs, expect, expectNoHorizontalScroll, openPage, test } from "./support";
+import { e2eDirs, expect, expectAccessible, expectNoHorizontalScroll, openPage, test } from "./support";
 
 const PIN = "2468";
 const lockFile = () => path.join(e2eDirs().data, "security", "app-lock.json");
@@ -77,6 +77,7 @@ test.describe.serial("Bloqueio do app", () => {
       expect(await other.page.evaluate(() => window.localStorage.getItem("sellora.db.v1"))).toBeNull();
       await other.page.getByText("Esqueci o PIN").click();
       await expect(other.page.getByText(/app-lock\.json/).first()).toBeVisible();
+      await expectAccessible(other.page, "tela de bloqueio");
       await other.page.setViewportSize({ width: 390, height: 844 });
       await expectNoHorizontalScroll(other.page);
       await other.page.getByLabel("PIN").fill(PIN);
