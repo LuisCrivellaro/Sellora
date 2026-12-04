@@ -128,11 +128,25 @@ export function installAdapterFiles(sourceDir, appDir) {
   }
 }
 
+const SECRET_ENV = /(_TOKEN|_SECRET|_PASSWORD|_API_KEY|_ANON_KEY|_SERVICE_ROLE_KEY|_PUBLISHABLE_KEY)$/i;
+
+/** Ambiente dos processos do Claw3D: sem chaves de IA nem do Supabase; ELECTRON_RUN_AS_NODE só quando o executável roda como Node. */
+export function claw3dEnv(base, env = {}, { runAsNode }) {
+  const result = { ...base, ...env };
+  if (runAsNode) result.ELECTRON_RUN_AS_NODE = "1";
+  else delete result.ELECTRON_RUN_AS_NODE;
+  // O Claw3D é código de terceiros: nenhum segredo do Sellora (tokens do sellora.env, chaves de IA, Supabase) chega a ele.
+  for (const key of Object.keys(result)) if (SECRET_ENV.test(key)) delete result[key];
+  return result;
+}
+
 /**
  * Inicia os dois processos. Retorna { url, stop, done }.
  * appDir: checkout do Claw3D preparado por setup.mjs; stateDir: pasta privada de estado.
+ * fork (opcional): inicia um script Node sem ELECTRON_RUN_AS_NODE. O app desktop passa o utilityProcess do
+ * Electron, o que permite desligar o fusível runAsNode do executável. Sem fork, roda `nodePath script` (linha de comando, testes).
  */
-export function startClaw3d({ appDir, stateDir, bridgeUrl, port = CLAW3D_DEFAULTS.port, adapterPort = CLAW3D_DEFAULTS.adapterPort, nodePath = process.execPath, env = {}, log = console.log }) {
+export function startClaw3d({ appDir, stateDir, bridgeUrl, port = CLAW3D_DEFAULTS.port, adapterPort = CLAW3D_DEFAULTS.adapterPort, nodePath = process.execPath, env = {}, log = console.log, fork }) {
   if (!existsSync(path.join(appDir, ".next", "BUILD_ID"))) throw new Error(`Claw3D não preparado em ${appDir}. Rode: node integrations/claw3d/setup.mjs`);
   // O adaptador roda de dentro do checkout do Claw3D (usa o `ws` de lá): copia a versão que acompanha esta
   // Sellora a cada início, para uma atualização do app não ficar com o adaptador antigo.
@@ -141,13 +155,15 @@ export function startClaw3d({ appDir, stateDir, bridgeUrl, port = CLAW3D_DEFAULT
   if (!existsSync(path.join(appDir, "server", "sellora-gateway-adapter.cjs"))) throw new Error("Adaptador Sellora ausente no Claw3D. Rode o setup novamente.");
   const token = randomBytes(24).toString("base64url");
   writeStudioSettings(stateDir, { adapterPort, token });
-  const baseEnv = { ...process.env, ...env, ELECTRON_RUN_AS_NODE: "1" };
-  for (const key of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY"]) delete baseEnv[key];
+  const baseEnv = claw3dEnv(process.env, env, { runAsNode: !fork });
   const children = [];
   const launch = (name, args, extraEnv) => {
-    const child = spawn(nodePath, args, { cwd: appDir, env: { ...baseEnv, ...extraEnv }, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
-    child.stdout.on("data", (chunk) => log(`[${name}] ${String(chunk).trimEnd()}`));
-    child.stderr.on("data", (chunk) => log(`[${name}] ${String(chunk).trimEnd()}`));
+    const options = { cwd: appDir, env: { ...baseEnv, ...extraEnv } };
+    const child = fork
+      ? fork(path.join(appDir, args[0]), { ...options, name })
+      : spawn(nodePath, args, { ...options, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+    child.stdout?.on("data", (chunk) => log(`[${name}] ${String(chunk).trimEnd()}`));
+    child.stderr?.on("data", (chunk) => log(`[${name}] ${String(chunk).trimEnd()}`));
     children.push(child);
     return child;
   };

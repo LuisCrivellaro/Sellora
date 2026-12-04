@@ -67,16 +67,17 @@ it("permissões só da lista e só para páginas deste computador", () => {
   }
 });
 
-it("pacote desliga NODE_OPTIONS e --inspect e mantém ELECTRON_RUN_AS_NODE para a Cloud 3D", () => {
+it("pacote desliga NODE_OPTIONS, --inspect e ELECTRON_RUN_AS_NODE; a Cloud 3D usa utilityProcess", () => {
   const builder = JSON.parse(readFileSync(new URL("../../../desktop/builder.json", import.meta.url), "utf8")) as { electronFuses: Record<string, boolean> };
   expect(builder.electronFuses).toMatchObject({
     enableNodeOptionsEnvironmentVariable: false,
     enableNodeCliInspectArguments: false,
     onlyLoadAppFromAsar: true,
     grantFileProtocolExtraPrivileges: false,
-    // O launcher do Claw3D roda o próprio executável como Node (integrations/claw3d/launcher.mjs).
-    runAsNode: true,
+    // O Claw3D roda por utilityProcess (desktop/main.mjs → forkNode), sem ELECTRON_RUN_AS_NODE.
+    runAsNode: false,
   });
-  const launcher = readFileSync(new URL("../../../integrations/claw3d/launcher.mjs", import.meta.url), "utf8");
-  expect(launcher).toContain("ELECTRON_RUN_AS_NODE");
+  const main = readFileSync(new URL("../../../desktop/main.mjs", import.meta.url), "utf8");
+  expect(main).toContain("fork: forkNode");
+  expect(main).toContain("utilityProcess.fork(script");
 });

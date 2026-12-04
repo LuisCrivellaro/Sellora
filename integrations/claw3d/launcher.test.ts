@@ -1,9 +1,11 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
-import { ADAPTER_FILES, frameHeaders, installAdapterFiles, writeStudioSettings } from "./launcher.mjs";
+import { EventEmitter } from "node:events";
+import { PassThrough } from "node:stream";
+import { ADAPTER_FILES, claw3dEnv, frameHeaders, installAdapterFiles, startClaw3d, writeStudioSettings } from "./launcher.mjs";
 
 it("devolve o escritório ao andar da Sellora (perfis openclaw e demo no adaptador) sem apagar as outras preferências", () => {
   const stateDir = mkdtempSync(path.join(os.tmpdir(), "claw3d-state-"));
@@ -55,4 +57,50 @@ it("copia adaptador e perfis dos agentes para server/ do Claw3D, sem sobrar perf
   }
   expect(existsSync(path.join(appDir, "server", "sellora-agent-profiles", "_shared", "USER.md"))).toBe(true);
   expect(existsSync(stale)).toBe(false);
+});
+
+it("Claw3D não recebe nenhum segredo do Sellora e só roda como Node quando pedido", () => {
+  const base = { PATH: "C:/bin", COOLIFY_API_URL: "https://c.example", COOLIFY_API_TOKEN: "tok", SELLORA_DEMOS_GITHUB_TOKEN: "ghp", SELLORA_ANTHROPIC_API_KEY: "sk-ant", ANTHROPIC_API_KEY: "sk", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "srv", DB_PASSWORD: "x", ELECTRON_RUN_AS_NODE: "1" };
+  const forked = claw3dEnv(base, {}, { runAsNode: false });
+  expect(forked).toEqual({ PATH: "C:/bin", COOLIFY_API_URL: "https://c.example" });
+  expect(claw3dEnv(base, { EXTRA: "1" }, { runAsNode: true })).toEqual({ PATH: "C:/bin", COOLIFY_API_URL: "https://c.example", EXTRA: "1", ELECTRON_RUN_AS_NODE: "1" });
+});
+
+it("com fork (utilityProcess no app), inicia adaptador e escritório sem ELECTRON_RUN_AS_NODE e encerra os dois", async () => {
+  const appDir = mkdtempSync(path.join(os.tmpdir(), "claw3d-app-"));
+  mkdirSync(path.join(appDir, ".next"), { recursive: true });
+  mkdirSync(path.join(appDir, "server"), { recursive: true });
+  writeFileSync(path.join(appDir, ".next", "BUILD_ID"), "teste");
+  const calls: { script: string; env: Record<string, string | undefined>; name: string; child: EventEmitter & { exitCode: number | null; killed: boolean } }[] = [];
+  const fork = (script: string, options: { cwd: string; env: Record<string, string | undefined>; name: string }) => {
+    const child = Object.assign(new EventEmitter(), { pid: 1000 + calls.length, exitCode: null as number | null, killed: false, stdout: new PassThrough(), stderr: new PassThrough() });
+    const kill = () => { child.killed = true; child.exitCode = 0; child.emit("exit", 0); return true; };
+    calls.push({ script, env: options.env, name: options.name, child });
+    return Object.assign(child, { kill });
+  };
+  const previous = process.env.COOLIFY_API_TOKEN;
+  process.env.COOLIFY_API_TOKEN = "nao-pode-vazar";
+  const lines: string[] = [];
+  try {
+    const port = 39_000 + Math.floor(Math.random() * 500);
+    const service = startClaw3d({ appDir, stateDir: path.join(appDir, "state"), bridgeUrl: "http://127.0.0.1:3187", port, adapterPort: port + 2, fork, log: (line) => lines.push(line) });
+    expect(calls.map((c) => [path.relative(appDir, c.script).replaceAll("\\", "/"), c.name])).toEqual([["server/sellora-gateway-adapter.cjs", "sellora-gateway"], ["server/index.js", "claw3d"]]);
+    for (const call of calls) {
+      expect(call.env.ELECTRON_RUN_AS_NODE).toBeUndefined();
+      expect(call.env.COOLIFY_API_TOKEN).toBeUndefined();
+    }
+    expect(calls[0].env.SELLORA_ADAPTER_TOKEN).toMatch(/^[\w-]{20,}$/);
+    expect(calls[0].env.SELLORA_BRIDGE_URL).toBe("http://127.0.0.1:3187");
+    (calls[1].child as unknown as { stdout: PassThrough }).stdout.write("pronto\n");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(lines).toContain("[claw3d] pronto");
+    // Se um dos dois cai, o outro é encerrado.
+    calls[0].child.exitCode = 1;
+    calls[0].child.emit("exit", 1);
+    await expect(service.done).resolves.toBe(1);
+    expect(calls[1].child.killed).toBe(true);
+  } finally {
+    if (previous === undefined) delete process.env.COOLIFY_API_TOKEN; else process.env.COOLIFY_API_TOKEN = previous;
+    rmSync(appDir, { recursive: true, force: true });
+  }
 });

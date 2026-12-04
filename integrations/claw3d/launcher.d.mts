@@ -8,7 +8,18 @@ export declare function startFrameProxy(options: { port: number; targetPort: num
 export declare const ADAPTER_FILES: string[];
 export declare function installAdapterFiles(sourceDir: string, appDir: string): void;
 export declare function writeStudioSettings(stateDir: string, options: { adapterPort: number; token: string }): void;
+/** Processo filho mínimo que o launcher usa (child_process ou utilityProcess adaptado). */
+export interface Claw3dChild {
+  pid?: number;
+  exitCode: number | null;
+  stdout?: NodeJS.ReadableStream | null;
+  stderr?: NodeJS.ReadableStream | null;
+  kill(): boolean | void;
+  once(event: "exit", listener: (code: number | null) => void): unknown;
+}
+export declare function claw3dEnv(base: Record<string, string | undefined>, env: Record<string, string> | undefined, options: { runAsNode: boolean }): Record<string, string | undefined>;
 export declare function startClaw3d(options: {
   appDir: string; stateDir: string; bridgeUrl: string; port?: number; adapterPort?: number; nodePath?: string;
   env?: Record<string, string>; log?: (line: string) => void;
+  fork?: (script: string, options: { cwd: string; env: Record<string, string | undefined>; name: string }) => Claw3dChild;
 }): { url: string; stop: () => void; done: Promise<number | null>; pids: (number | undefined)[] };

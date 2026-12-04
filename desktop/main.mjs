@@ -39,6 +39,16 @@ const appLabel = `Sellora ${version.major}.${version.minor}`;
 let office; // Escritório 3D (Claw3D + Sellora Gateway Adapter), opcional.
 let origin;
 let quitting = false;
+/**
+ * Roda um script Node como utilityProcess do Electron (como o servidor do Sellora), sem ELECTRON_RUN_AS_NODE:
+ * o fusível runAsNode fica desligado no executável. Adapta o processo ao formato que o launcher do Claw3D usa.
+ */
+function forkNode(script, { cwd, env, name }) {
+  const child = utilityProcess.fork(script, [], { cwd, env, stdio: "pipe", serviceName: `Sellora ${name}` });
+  child.exitCode = null;
+  child.once("exit", (code) => { child.exitCode = code; });
+  return child;
+}
 /** Janela do app. As regras de navegação, novas janelas e permissões valem para todas (web-contents-created e sessão). */
 function windowFor(url) {
   const win = new BrowserWindow({ title: appLabel, width: 1440, height: 960, minWidth: 800, minHeight: 600, backgroundColor: "#111111", autoHideMenuBar: true, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, webviewTag: false, spellcheck: false } });
@@ -110,7 +120,7 @@ else {
       if (!existsSync(path.join(appDir, ".next", "BUILD_ID"))) { log(`[cloud-3d] Claw3D não preparado em ${appDir}; aba Cloud 3D sem escritório.
 `); return; }
       const { startClaw3d } = await import(pathToFileURL(path.join(root, "integrations", "claw3d", "launcher.mjs")).href);
-      office = startClaw3d({ appDir, stateDir: path.join(app.getPath("userData"), "claw3d", "state"), bridgeUrl: origin, nodePath: process.execPath, log: (line) => log(`${line}
+      office = startClaw3d({ appDir, stateDir: path.join(app.getPath("userData"), "claw3d", "state"), bridgeUrl: origin, fork: forkNode, log: (line) => log(`${line}
 `) });
       office.done.then((code) => { if (!quitting) log(`[cloud-3d] escritório encerrou (código ${code}); o restante do app continua.
 `); });
