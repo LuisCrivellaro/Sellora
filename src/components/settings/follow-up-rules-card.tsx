@@ -7,6 +7,10 @@ import { Field, TextInput } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { leadStageMeta } from "@/lib/constants";
 import { updateSettings } from "@/lib/data/repository";
+import { useStore } from "@/lib/data/store";
+import { useDemoQueueItems } from "@/lib/demos/generation-client";
+import { setDesktopAlerts, useDesktopAlertPrefs } from "@/lib/followups/desktop-alerts";
+import { buildNotices } from "@/lib/followups/notices";
 import { DAY, formatDate } from "@/lib/dates";
 import { CADENCE_STAGES, DEFAULT_FOLLOW_UP_RULES, NOTICE_KINDS, noticeKindMeta, noticesMuted, RULE_LIMITS } from "@/lib/followups/rules";
 import type { FollowUpRules } from "@/lib/types";
@@ -86,6 +90,7 @@ export function FollowUpRulesCard({ rules, index }: { rules: FollowUpRules; inde
             </>
           )}
         </div>
+        <DesktopAlertsToggle rules={rules} />
         <form onSubmit={save} noValidate className="flex flex-col gap-5">
           <fieldset>
             <legend className="mb-2 text-[12.5px] font-semibold text-ink-soft">Cadência: dias sem contato para sugerir o próximo toque</legend>
@@ -127,5 +132,41 @@ export function FollowUpRulesCard({ rules, index }: { rules: FollowUpRules; inde
         </form>
       </DashboardCard>
     </div>
+  );
+}
+
+/** Aviso pelo sistema operacional: preferência deste computador, desligada por padrão. */
+function DesktopAlertsToggle({ rules }: { rules: FollowUpRules }) {
+  const { notify } = useToast();
+  const { db } = useStore();
+  const queue = useDemoQueueItems();
+  const prefs = useDesktopAlertPrefs();
+  const supported = typeof window !== "undefined" && "Notification" in window;
+
+  const toggle = async (checked: boolean) => {
+    if (!checked) {
+      setDesktopAlerts(false);
+      return notify({ kind: "success", title: "Avisos do sistema desligados" });
+    }
+    if (!supported) return notify({ kind: "error", title: "Este navegador não mostra avisos do sistema" });
+    const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+    if (permission !== "granted") return notify({ kind: "error", title: "Permissão negada", description: "Libere as notificações do Sellora nas configurações do sistema e tente de novo." });
+    // Os urgentes que já estão no sino não viram aviso: o sistema só fala de fatos novos a partir de agora.
+    const failures = queue.filter((i) => i.status === "failed").map((i) => ({ id: i.id, leadId: i.leadId, error: i.error, phase: i.phase }));
+    const current = db ? buildNotices(db, rules, new Date(), failures).filter((n) => n.urgent).map((n) => n.key) : [];
+    setDesktopAlerts(true, current);
+    notify({ kind: "success", title: "Avisos do sistema ligados", description: "Só para itens urgentes novos, com o Sellora aberto." });
+  };
+
+  return (
+    <label className="mb-5 flex items-start gap-2.5 rounded-2xl border border-seam px-4 py-3 text-[13px] text-ink">
+      <input type="checkbox" className="mt-0.5 size-4 accent-[var(--neon-lilac)]" checked={prefs.enabled} disabled={!supported} onChange={(e) => void toggle(e.target.checked)} />
+      <span>
+        Avisar também pelo sistema operacional
+        <span className="block text-[12px] text-ink-faint">
+          Só itens urgentes novos, cada um uma vez, no máximo 3 por vez e com intervalo de 10 minutos. Funciona com o Sellora aberto (pode estar minimizado). Vale só neste computador.
+        </span>
+      </span>
+    </label>
   );
 }

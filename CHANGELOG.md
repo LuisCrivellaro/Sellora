@@ -1,5 +1,11 @@
 # Histórico de atualizações do Sellora
 
+## Próxima atualização
+
+- Avisos pelo sistema operacional (opcional, desligado por padrão, em Configurações › Follow-ups e avisos): com o Sellora aberto, mesmo minimizado, itens urgentes novos do sino viram notificação do sistema. Ao ligar, o que já estava no sino não é avisado; cada fato avisa uma vez, no máximo 3 por vez e com intervalo de 10 minutos; respeita o silenciar. No app desktop a permissão de notificação vale só para a janela principal, nunca para as demos nem para o escritório 3D.
+- Antes e depois: quando um item numérico (LCP, CLS, peso) muda de faixa por uma diferença menor que a margem de uma medição de laboratório (0,3 s, 0,03, 50 KB ou 10%), ele não conta como melhora nem piora e não vira fato para a abordagem; o motivo aparece na comparação.
+- Auditoria: "Ver como chegar" e "Traçar rota" contam como chamada para ação na primeira tela do celular (é a ação principal de muitos negócios locais).
+
 ## 1.9 — 2026-12-04
 
 - Windows: o Sellora passa a ser instalado (instalador só para o usuário, sem pedir administrador) em vez de rodar como `.exe` portátil. O app instalado abre em cerca de 5 s; o portátil se descompactava a cada abertura e levava de 28 s a 2 min. Perfil, `sellora.env`, backups e dados continuam em `%APPDATA%\sellora` e não são apagados ao desinstalar. A atualização instala a nova versão por cima e troca os atalhos antigos "Sellora X.Y" pelo atalho "Sellora".

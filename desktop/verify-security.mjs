@@ -79,17 +79,19 @@ try {
   await child.close();
   pass("window.open: externo no navegador do sistema, perigosos negados, interno na janela do app (com as mesmas regras)");
 
-  // 5. Permissões: só copiar texto e tela cheia.
+  // 5. Permissões: copiar texto, tela cheia e, só na janela principal, notificações (avisos urgentes opcionais).
   const states = await page.evaluate(async () => {
     const q = async (name) => { try { return (await navigator.permissions.query({ name })).state; } catch (e) { return `erro:${e.name}`; } };
-    return { geolocation: await q("geolocation"), notifications: await q("notifications"), camera: await q("camera"), microphone: await q("microphone"), clipboardRead: await q("clipboard-read") };
+    return { geolocation: await q("geolocation"), camera: await q("camera"), microphone: await q("microphone"), clipboardRead: await q("clipboard-read"), notifications: await q("notifications") };
   });
-  for (const [name, state] of Object.entries(states)) assert.ok(state === "denied" || state.startsWith("erro:"), `${name} deveria estar negada (veio ${state})`);
+  const { notifications: notificationState, ...denied } = states;
+  for (const [name, state] of Object.entries(denied)) assert.ok(state === "denied" || state.startsWith("erro:"), `${name} deveria estar negada (veio ${state})`);
+  assert.ok(notificationState === "granted" || notificationState === "prompt", `notificações deveriam estar liberadas na janela principal (veio ${notificationState})`);
   const geo = await page.evaluate(() => new Promise((resolve) => navigator.geolocation.getCurrentPosition(() => resolve("permitido"), (e) => resolve(`negado:${e.code}`), { timeout: 3000 })));
   assert.match(geo, /^negado:/);
   const copied = await page.evaluate(async () => { try { await navigator.clipboard.writeText("teste sellora"); return "ok"; } catch (e) { return `erro:${e.name}`; } });
   assert.equal(copied, "ok");
-  pass(`permissões negadas fora da lista (${Object.entries(states).map(([k, v]) => `${k}=${v}`).join(", ")}; localização ${geo}); copiar texto liberado`);
+  pass(`permissões negadas fora da lista (${Object.entries(denied).map(([k, v]) => `${k}=${v}`).join(", ")}; localização ${geo}); copiar texto liberado; notificações na janela principal=${notificationState}`);
 
   // 6. <webview> nunca é anexado.
   const webview = await page.evaluate(() => { const el = document.createElement("webview"); el.setAttribute("src", "https://example.com"); document.body.appendChild(el); return typeof el.getWebContentsId; });

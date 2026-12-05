@@ -46,4 +46,24 @@ describe.skipIf(!live)("comparação antes/depois em navegador real", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
+
+  it("\"Ver como chegar\" conta como ação na primeira tela do celular", { timeout: 400_000 }, async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "sellora-compare-live-"));
+    vi.stubEnv("SELLORA_DATA_DIR", dir);
+    try {
+      const { default: sharp } = await import("sharp");
+      const hero = await sharp({ create: { width: 800, height: 1000, channels: 3, background: "#8a2f1c" } }).webp({ quality: 70 }).toBuffer();
+      // Sem telefone válido, a fixture usa "Ver como chegar" (mapa) como ação principal.
+      const code = goodSite({ phone: false });
+      const html = code.html.replaceAll("{{MAPS_LINK}}", "https://www.google.com/maps/search/?api=1&query=Cantina").replace("</head>", '<meta name="robots" content="noindex"></head>');
+      const siteId = randomUUID();
+      await writeSite(siteId, new Map([["index.html", Buffer.from(html)], ["styles.css", Buffer.from(code.css)], ["script.js", Buffer.from(code.js ?? "")], ["assets/hero.webp", hero]]), { "brief.json": "{}" });
+      const report = await runComparison({ siteId, leadId: "lead-live-mapa", url: null });
+      expect(report.demo.mobile!.dom.ctaAboveFold.some((t) => /como chegar/i.test(t))).toBe(true);
+      expect(report.rows.find((r) => r.id === "cta-fold")?.after?.status).toBe("pass");
+    } finally {
+      vi.unstubAllEnvs();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
 });

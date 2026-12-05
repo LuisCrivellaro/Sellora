@@ -81,8 +81,8 @@ export async function runComparison(
 
   const checks = buildChecks(NO_HOSTING, browser.desktop, browser.mobile, demoStarted);
   const result = compareChecks(
-    before ? { checks: before.report.checks, measured: !!(before.report.desktop || before.report.mobile) } : null,
-    { checks, measured: !!(browser.desktop || browser.mobile) },
+    before ? { checks: before.report.checks, measured: !!(before.report.desktop || before.report.mobile), mobile: before.report.mobile } : null,
+    { checks, measured: !!(browser.desktop || browser.mobile), mobile: browser.mobile },
   );
 
   const id = randomUUID();

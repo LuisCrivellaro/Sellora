@@ -58,7 +58,7 @@ it("permissões só da lista e só para páginas deste computador", () => {
   expect(permissionAllowed("clipboard-sanitized-write", "http://127.0.0.1:3187/leads")).toBe(true);
   // Escritório 3D (Claw3D) em outra porta local, dentro de iframe: tela cheia continua liberada.
   expect(permissionAllowed("fullscreen", "http://127.0.0.1:3290/office")).toBe(true);
-  for (const permission of ["media", "geolocation", "notifications", "clipboard-read", "camera", "microphone", "midi", "openExternal", "hid", "serial", "usb"]) {
+  for (const permission of ["media", "geolocation", "clipboard-read", "camera", "microphone", "midi", "openExternal", "hid", "serial", "usb"]) {
     expect(permissionAllowed(permission, "http://127.0.0.1:3187/leads")).toBe(false);
   }
   // Conteúdo de fora (iframe externo numa demo) não recebe nada, nem da lista.
@@ -91,4 +91,14 @@ it("Windows sai como instalador por usuário, sem administrador e sem apagar dad
   const build = readFileSync(new URL("../../../desktop/build.mjs", import.meta.url), "utf8");
   expect(build).toContain('"--win", "nsis"');
   expect(build).toContain("-Windows-x64-Instalador.exe");
+});
+
+it("notificações só da janela principal do app, nunca das demos, do escritório 3D ou sem origem do app", () => {
+  const app = "http://127.0.0.1:3187";
+  expect(permissionAllowed("notifications", "http://127.0.0.1:3187/leads", app)).toBe(true);
+  expect(permissionAllowed("notifications", "http://127.0.0.1:3187", app)).toBe(true);
+  for (const url of ["http://127.0.0.1:3187/sites/abc/index.html", "http://127.0.0.1:3187/demo#x", "http://127.0.0.1:3290/office", "https://evil.example", "null", ""]) {
+    expect(permissionAllowed("notifications", url, app), url).toBe(false);
+  }
+  expect(permissionAllowed("notifications", "http://127.0.0.1:3187/leads")).toBe(false);
 });

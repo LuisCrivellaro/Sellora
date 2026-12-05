@@ -110,6 +110,33 @@ describe("comparação de itens (antes × demo)", () => {
     expect(facts).toEqual([]);
   });
 
+  it("mudança de faixa dentro da margem de medição não vira melhora nem fato", () => {
+    // 2,6 s (atenção) → 2,4 s (ok): cruza o limite de 2,5 s por 0,2 s, menos que a margem de 0,3 s.
+    const beforePass = pass({ timing: { lcpMs: 2600 } });
+    const afterPass = pass({ timing: { lcpMs: 2400 } });
+    const { rows, facts } = compareChecks(
+      { checks: buildChecks(http, null, beforePass, now), measured: true, mobile: beforePass },
+      { checks: buildChecks(noHosting, null, afterPass, now), measured: true, mobile: afterPass },
+    );
+    const lcp = rows.find((r) => r.id === "lcp")!;
+    expect(lcp.before?.status).toBe("warn");
+    expect(lcp.after?.status).toBe("pass");
+    expect(lcp).toMatchObject({ comparable: false, change: null });
+    expect(lcp.note).toMatch(/margem de uma medição \(0,3 s/);
+    expect(facts.some((f) => f.includes("conteúdo principal"))).toBe(false);
+  });
+
+  it("diferença real continua valendo com a margem ligada", () => {
+    const beforePass = pass({ timing: { lcpMs: 6200 } });
+    const afterPass = pass({ timing: { lcpMs: 1800 } });
+    const { rows, facts } = compareChecks(
+      { checks: buildChecks(http, null, beforePass, now), measured: true, mobile: beforePass },
+      { checks: buildChecks(noHosting, null, afterPass, now), measured: true, mobile: afterPass },
+    );
+    expect(rows.find((r) => r.id === "lcp")).toMatchObject({ comparable: true, change: "better" });
+    expect(facts.some((f) => f.includes("6,2 s") && f.includes("1,8 s"))).toBe(true);
+  });
+
   it("item não medido de um lado fica fora com o motivo", () => {
     const before = buildChecks(http, null, oldSite(), now);
     const after = buildChecks(noHosting, null, pass({ timing: { lcpMs: null } }), now);
