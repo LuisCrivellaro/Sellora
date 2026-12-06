@@ -102,3 +102,13 @@ it("sem template aprovado para o segmento e sem escolha manual, para com motivo 
   expect((error as Error).message).toMatch(/Nenhum template aprovado/);
   expect(await readFile(path.join(scope.dir, "sites"), "utf8").catch((e: NodeJS.ErrnoException) => e.code)).toBe("ENOENT");
 });
+
+it("com um template aprovado pelo dono, a seleção é automática e o motivo da escolha fica registrado", async () => {
+  const { decideTemplate } = await import("./decisions");
+  await decideTemplate("modern-minimal", "approved", "", root);
+  const result = await generateV7(randomUUID(), { ...base, imageBudget: 0 }, { phase: () => {} });
+  expect(result.template.id).toBe("modern-minimal");
+  expect(result.site.template).toMatchObject({ id: "modern-minimal", forced: false });
+  expect(result.selection.ranked[0]).toMatchObject({ id: "modern-minimal", excluded: null });
+  expect((result.site.qa.review ?? []).join(" ")).not.toMatch(/status "review"/);
+});

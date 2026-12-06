@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useUrlParams } from "@/components/shared/use-url-state";
 import { Button } from "@/components/ui/button";
 import { DashboardCard } from "@/components/ui/card";
@@ -13,6 +13,8 @@ import { sendPreparationState } from "@/lib/demos/send-preparation";
 import { matchesQuery } from "@/lib/utils";
 import { archetypeMeta, findModel, libraryModels } from "@/lib/demos/library";
 import { DemoGeneratorStatus } from "./demo-generator-status";
+import type { TemplateSummary } from "@/lib/demos/v7/catalog";
+import { Segmented } from "@/components/ui/segmented";
 
 const labels = { queued: "Na fila", running: "Gerando", paused: "Aguardando / pausada", cancelled: "Cancelada", failed: "Falhou", completed: "Concluída" };
 
@@ -26,12 +28,32 @@ export function DemoGenerationWorkspace({ onReview }: { onReview: (id: string) =
   // Modelo da biblioteca escolhido em Leads › Modelos (?base=): vale para os leads adicionados a seguir.
   const model = useMemo(() => findModel(libraryModels(db?.leads ?? []), params.get("base")), [db, params]);
   const base = model?.base;
+  // Template V7 escolhido em Leads › Modelos (?template=): substitui o modelo-base e vale para os leads adicionados a seguir.
+  const templateId = params.get("template");
+  const [template, setTemplate] = useState<TemplateSummary | null>(null);
+  const [copy, setCopy] = useState<"padrao" | "ia">("padrao");
+  useEffect(() => {
+    if (!templateId) return;
+    let alive = true;
+    fetch("/api/demos/templates", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((data: { templates?: TemplateSummary[] } | null) => {
+      if (alive) setTemplate(data?.templates?.find((t) => t.id === templateId) ?? null);
+    }).catch(() => { if (alive) setTemplate(null); });
+    return () => { alive = false; };
+  }, [templateId]);
+  const chosen = templateId && template?.id === templateId ? { id: templateId, copy } : undefined;
+  const queueOptions = chosen ? { template: chosen } : { base };
   const blocked = mode === "supabase" ? sync.pending > 0 || !!sync.error : !!storageError;
   const leads = db?.leads.filter((lead) => !["ganho", "perdido"].includes(lead.stage) && lead.demo?.status !== "rejected" && matchesQuery(query, lead.name, lead.city)) ?? [];
   const selectedIds = selected.filter((id) => leads.some((lead) => lead.id === id));
   return <DashboardCard index={0} className="col-span-12" title="Agente Gerador de Demos" description="Fila própria de sites personalizados. A Prospecção pode continuar em paralelo.">
     <DemoGeneratorStatus />
-    {model && <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-seam-strong p-3 text-[13px]" role="status">
+    {templateId && <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-seam-strong p-3 text-[13px]" role="status">
+      <span className="min-w-0 flex-1 text-ink"><strong className="font-semibold">Template V7:</strong> {template ? `${template.name} v${template.version}` : "carregando…"} {template && template.status !== "approved" && <span className="text-ink-faint">(ainda não aprovado: a demo sai marcada para revisão)</span>}<span className="block text-[12px] text-ink-faint">Vale para os leads que você adicionar agora. Nome, cidade, contato e Instagram do lead entram no template; cardápio e horários aparecem como exemplo rotulado. Imagens: Codex até o limite configurado, fotos licenciadas do template no resto.</span></span>
+      <Segmented label="Textos da demo" value={copy} onChange={setCopy} options={[{ value: "padrao", label: "Textos do template (sem IA)" }, { value: "ia", label: "Textos com IA (1 chamada)" }]} />
+      <Link href="/leads?aba=modelos" className="rounded text-[12.5px] text-interactive hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Trocar</Link>
+      <button type="button" onClick={() => setParams({ template: null })} className="rounded text-[12.5px] text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Remover</button>
+    </div>}
+    {model && !templateId && <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-seam-strong p-3 text-[13px]" role="status">
       <span className="min-w-0 flex-1 text-ink"><strong className="font-semibold">Modelo como base:</strong> {model.title} <span className="text-ink-faint">({model.kind === "demo" ? "demo aprovada" : "arquétipo"} · hero {archetypeMeta[model.hero].label.toLowerCase()})</span><span className="block text-[12px] text-ink-faint">Vale para os leads que você adicionar agora. Só a estrutura vai para o gerador; identidade nova e originalidade conferida como sempre.</span></span>
       <Link href="/leads?aba=modelos" className="rounded text-[12.5px] text-interactive hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Trocar</Link>
       <button type="button" onClick={() => setParams({ base: null })} className="rounded text-[12.5px] text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Remover</button>
@@ -40,13 +62,13 @@ export function DemoGenerationWorkspace({ onReview }: { onReview: (id: string) =
       <summary className="cursor-pointer text-sm font-semibold text-ink">Selecionar leads do CRM</summary>
       <div className="my-3 flex flex-wrap items-center gap-3">
         <SearchInput label="Buscar leads para demos" value={query} onChange={setQuery} placeholder="Nome ou cidade" className="w-full sm:w-72" />
-        <Button size="sm" disabled={blocked || !selectedIds.length} onClick={() => {
-          enqueueDemoGeneration(selectedIds, { start: false, base });
+        <Button size="sm" disabled={blocked || !selectedIds.length || (!!templateId && !chosen)} onClick={() => {
+          enqueueDemoGeneration(selectedIds, { start: false, ...queueOptions });
           setSelected([]);
           notify({ kind: "success", title: "Leads na fila de demos", description: "Use Iniciar para começar. Nenhuma demo existente foi apagada." });
         }}>Adicionar à fila ({selectedIds.length})</Button>
-        <Button size="sm" variant="secondary" disabled={blocked || !selectedIds.length || !canGenerateDemos(generator)} onClick={() => {
-          enqueueDemoGeneration(selectedIds, { prepareForSend: true, base });
+        <Button size="sm" variant="secondary" disabled={blocked || !selectedIds.length || !canGenerateDemos(generator) || (!!templateId && !chosen)} onClick={() => {
+          enqueueDemoGeneration(selectedIds, { prepareForSend: true, ...queueOptions });
           setSelected([]);
           notify(textEngineOf(generator) === "cloud"
             ? { kind: "success", title: "Aguardando confirmação do custo", description: "Nuvem escolhida: confirme cada geração no painel do gerador antes de qualquer chamada paga." }

@@ -3,6 +3,7 @@
 import { Eye, FileUp, Kanban, LayoutTemplate, MoreHorizontal, Pencil, Plus, Radar, Rows3, Trash2, X, Monitor } from "lucide-react";
 import { DemoQueue } from "@/components/demos/demo-queue";
 import { ModelLibrary } from "@/components/demos/model-library";
+import { TemplateLibrary } from "@/components/demos/template-library";
 import { ProspectingTab } from "@/components/prospecting/prospecting-tab";
 import { enqueueDemoGeneration } from "@/lib/demos/generation-client";
 import { useMemo, useRef, useState } from "react";
@@ -208,7 +209,7 @@ export function LeadsView() {
       ) : tab === "demos" ? (
         <div className="grid grid-cols-12 gap-3.5"><DemoQueue onOpenLead={(id) => setParams({ aba: null, id })} /></div>
       ) : tab === "modelos" ? (
-        <div className="grid grid-cols-12 gap-3.5"><ModelLibrary /></div>
+        <div className="grid grid-cols-12 gap-3.5"><TemplateLibrary /><ModelLibrary /></div>
       ) : (
       <div className="grid grid-cols-12 gap-3.5">
         <DashboardCard index={0} className="col-span-12 md:col-span-6 xl:col-span-4" title="Captação de leads" description="Novos leads por semana · 8 semanas">

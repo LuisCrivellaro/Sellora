@@ -16,6 +16,18 @@ import { confirmedFactsSchema } from "./v7/content";
 import { withoutBusinessFields } from "./creative-review";
 import { correctionPrompt, draftPrompt, skillInstructions } from "./generation-prompts";
 
+/** Opções do motor V7 (validadas também ao executar: o pedido pode chegar sem passar pela rota). */
+const v7OptionsSchema = z.object({
+  templateId: z.string().regex(/^[a-z][a-z0-9-]{2,40}$/).nullable().optional(),
+  avoid: z.array(z.string().max(41)).max(10).optional(),
+  palette: z.string().max(40).nullable().optional(),
+  fonts: z.string().max(40).nullable().optional(),
+  copy: z.enum(["padrao", "ia"]).default("padrao"),
+  imageBudget: z.number().int().min(0).max(12).optional(),
+  exampleContent: z.boolean().default(true),
+  facts: confirmedFactsSchema.default(confirmedFactsSchema.parse({})),
+}).strict();
+
 export const generationRequestSchema = z.object({
   id: z.uuid(), business: demoBusinessSchema.omit({ phone: true }), history: z.array(creativeReferenceSchema).max(500),
   textProvider: demoTextProviderSchema.default("claude"),
@@ -26,16 +38,7 @@ export const generationRequestSchema = z.object({
    * Motor V7 (template da biblioteca + personalização). Fatos confirmados pelo administrador entram literalmente;
    * o resto do conteúdo é exemplo rotulado. Nenhum campo daqui vai ao modelo além do que o template pede.
    */
-  v7: z.object({
-    templateId: z.string().regex(/^[a-z][a-z0-9-]{2,40}$/).nullable().optional(),
-    avoid: z.array(z.string().max(41)).max(10).optional(),
-    palette: z.string().max(40).nullable().optional(),
-    fonts: z.string().max(40).nullable().optional(),
-    copy: z.enum(["padrao", "ia"]).default("padrao"),
-    imageBudget: z.number().int().min(0).max(12).optional(),
-    exampleContent: z.boolean().default(true),
-    facts: confirmedFactsSchema.default(confirmedFactsSchema.parse({})),
-  }).strict().optional(),
+  v7: v7OptionsSchema.optional(),
   /** Só para os marcadores de contato do site V6. Nunca entra em prompt de modelo. */
   phone: z.string().max(80).default(""),
   /** Id do lead no CRM, para a observabilidade (Cloud 3D) abrir o registro certo. Não vai ao modelo. */
@@ -238,7 +241,7 @@ async function executeV7(job: DemoGenerationJob, request: GenerationRequest) {
   try {
     request = await withSavedHistory(request);
     const history = request.history.filter((item) => item.style).map((item) => ({ segment: item.segment, ...item.style!, texts: item.texts }));
-    const v7 = request.v7 ?? { copy: "padrao" as const, exampleContent: true, facts: confirmedFactsSchema.parse({}) };
+    const v7 = v7OptionsSchema.parse(request.v7 ?? {});
     // V7: template da biblioteca; IA só no modo de texto "ia"; Codex só até o orçamento de imagens.
     const result = await generateV7(job.id, {
       business: request.business, phone: request.phone, history, facts: v7.facts, templateId: v7.templateId ?? null, avoid: v7.avoid, palette: v7.palette ?? null, fonts: v7.fonts ?? null,

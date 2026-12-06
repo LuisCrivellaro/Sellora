@@ -15,7 +15,8 @@ import { sha256, sitesRoot, writeSite } from "../v6/store";
 import { VISUAL_TARGET } from "../v6/visual-review";
 import { copyPrompt, copySchema, renderSite, templateBrief, usedImages, V7_MAX_IMAGES } from "./build";
 import { confirmedTexts, mergeCopy, NO_FACTS, type ConfirmedFacts, type RenderImage, type V7Content } from "./content";
-import { loadLibrary, readSample, type LoadedTemplate } from "./library";
+import { readSample, type LoadedTemplate } from "./library";
+import { loadDecidedLibrary } from "./decisions";
 import { selectTemplate, type Selection, type TemplateUse } from "./select";
 
 /**
@@ -102,7 +103,8 @@ export async function generateV7(jobId: string, request: V7Request, progress: V6
 
     // 2 — seleção do template (determinística, com justificativa).
     progress.phase("V7 · Etapa 2: escolhendo o template na biblioteca");
-    const library = await loadLibrary(request.root ?? process.cwd());
+    // Status decidido pelo dono (por versão): sem decisão, nenhum template entra na seleção automática.
+    const library = await loadDecidedLibrary(request.root ?? process.cwd());
     const history = await templateHistory();
     const forced = saved.templateId ?? request.templateId ?? null;
     const selection = selectTemplate(library.templates.map((item) => item.manifest), business, facts, history, { forced, avoid: request.avoid, blocked: request.blocked });

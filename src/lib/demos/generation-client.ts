@@ -11,6 +11,7 @@ import { approvedConcepts } from "./concepts";
 import { demoDesigns } from "./designs";
 import { prepareDemoForSend } from "./send-preparation-client";
 import { demoBaseSchema, type DemoBase } from "./v6/base";
+import { factsFromLead } from "./v7/content";
 import { cloudConfirmationSchema, textEngineSchema, type TextEngine } from "../ai/settings";
 
 const queueItemSchema = z.object({
@@ -29,6 +30,8 @@ const queueItemSchema = z.object({
   preparationStatus: z.enum(["ready", "needs_review", "awaiting_publication"]).optional(),
   /** Modelo da biblioteca escolhido como ponto de partida (Fase 1E). */
   base: demoBaseSchema.optional(),
+  /** Motor V7: template da biblioteca escolhido em Leads › Modelos. "padrao" não usa IA de texto. */
+  template: z.object({ id: z.string().regex(/^[a-z][a-z0-9-]{2,40}$/), copy: z.enum(["padrao", "ia"]).default("padrao") }).optional(),
   /** Motor de texto fixado ao entrar na fila (Fase 1F). Ausente = local. */
   textEngine: textEngineSchema.optional(),
   /** Confirmação explícita do custo desta geração na nuvem. Cada nova tentativa exige outra. */
@@ -162,7 +165,7 @@ async function run(item: DemoQueueItem) {
       item = { ...item, expectedRevision: demoRevision(lead.demo), expectedBusiness: JSON.stringify(business) };
       update(item.id, { expectedRevision: item.expectedRevision, expectedBusiness: item.expectedBusiness });
     }
-    const response = await fetch("/api/demos/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id, business: publicContext, history, textProvider: "claude", imageProvider: "codex", generator: "v6", phone: business.phone ?? "", leadId: item.leadId, adjustments, previous, ...(item.base ? { base: item.base } : {}), textEngine: item.textEngine ?? "local", ...(item.cloud ? { cloud: item.cloud } : {}) }) });
+    const response = await fetch("/api/demos/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id, business: publicContext, history, textProvider: "claude", imageProvider: "codex", phone: business.phone ?? "", leadId: item.leadId, adjustments, previous, ...(item.template ? { generator: "v7", v7: { templateId: item.template.id, copy: item.template.copy, exampleContent: true, facts: factsFromLead(lead) } } : { generator: "v6", ...(item.base ? { base: item.base } : {}) }), textEngine: item.textEngine ?? "local", ...(item.cloud ? { cloud: item.cloud } : {}) }) });
     if (response.status === 429) { await delay(3000); return false; }
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Não foi possível iniciar a geração.");
@@ -249,8 +252,11 @@ async function pump() {
   } finally { pumping = false; }
 }
 
-export function enqueueDemoGeneration(leadIds: string[], options: { start?: boolean; prepareForSend?: boolean; base?: DemoBase } = {}) {
-  const withBase = (item: DemoQueueItem): DemoQueueItem => (options.base ? { ...item, base: options.base } : item);
+export function enqueueDemoGeneration(leadIds: string[], options: { start?: boolean; prepareForSend?: boolean; base?: DemoBase; template?: { id: string; copy: "padrao" | "ia" } } = {}) {
+  // V7 com textos padrão não chama IA de texto: fica sempre local (sem custo de nuvem a confirmar).
+  const withBase = (item: DemoQueueItem): DemoQueueItem => (options.template
+    ? { ...item, template: options.template, ...(options.template.copy === "padrao" ? { textEngine: "local" as const } : {}) }
+    : options.base ? { ...item, base: options.base } : item);
   initialize();
   if (options.start === false) {
     const valid = new Set(getDb().leads.filter((lead) => lead.stage !== "ganho" && lead.stage !== "perdido" && lead.demo?.status !== "rejected").map((lead) => lead.id));
