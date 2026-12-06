@@ -53,7 +53,8 @@ export const INVENTED_FACTS: { pattern: RegExp; label: string }[] = [
   { pattern: /\b(garantia de|orçamento (gr[aá]tis|gratuito|sem compromisso)|entrega (gr[aá]tis|gratuita|em \d))/i, label: "condição comercial" },
 ];
 const PLACEHOLDERS = [/lorem ipsum/i, /\bTODO\b/, /\bXXX\b/, /seu texto aqui/i, /\{\{[A-Z_]+\}\}/, /\[(nome|cidade|telefone|endereço|endereco)[^\]]*\]/i];
-const ALLOWED_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com", "wa.me", "www.google.com", "maps.google.com"];
+/** www.instagram.com: perfil informado no cadastro (o V7 só monta esse link a partir do @ confirmado). */
+const ALLOWED_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com", "wa.me", "www.google.com", "maps.google.com", "www.instagram.com"];
 const LAYOUT_PROPS = /\b(width|height|top|left|right|bottom|margin(-[a-z]+)?|padding(-[a-z]+)?|font-size)\b/;
 
 export function headlineOf(html: string): string {
@@ -64,10 +65,18 @@ export function visibleText(html: string): string {
   return html.replace(/<(script|style|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 }
 
-/** Texto visível sem o aviso da Sellora e sem os campos do cadastro (nome e cidade não são fatos inventados). */
-function contentText(html: string, business?: { name: string; city: string }): string {
-  let text = visibleText(html.replace(new RegExp(`<p class="${NOTICE_CLASS}"[\\s\\S]*?</p>`, "i"), " "));
-  for (const field of [business?.name, business?.city]) if (field) text = text.split(field).join(" ");
+/**
+ * Dados do negócio que o QA não trata como fato inventado: nome e cidade do cadastro e, no V7, os fatos que o
+ * administrador confirmou (endereço, horários, cardápio com preços, Instagram), que entram literalmente no site.
+ */
+export interface QaBusiness { name: string; city: string; confirmed?: string[] }
+
+/** Texto visível sem o aviso da Sellora e sem os campos do cadastro (nome, cidade e fatos confirmados não são inventados). */
+function contentText(html: string, business?: QaBusiness): string {
+  let text = visibleText(html.replace(new RegExp(`<p class="${NOTICE_CLASS}"[\\s\\S]*?</p>`, "i"), " "))
+    .replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  const confirmed = (business?.confirmed ?? []).map((item) => item.replace(/\s+/g, " ").trim()).filter((item) => item.length >= 2).sort((a, b) => b.length - a.length);
+  for (const field of [...confirmed, business?.name, business?.city]) if (field) text = text.split(field).join(" ");
   return text;
 }
 
@@ -97,7 +106,7 @@ function cssRules(css: string): { selector: string; body: string; media: string 
   return rules;
 }
 
-function pageQa(page: SitePage, site: QaSite, brief: SiteBrief, assets: string[], pageFiles: string[], business: { name: string; city: string } | undefined, qa: StaticQa) {
+function pageQa(page: SitePage, site: QaSite, brief: SiteBrief, assets: string[], pageFiles: string[], business: QaBusiness | undefined, qa: StaticQa) {
   const html = page.html;
   const at = pageFiles.length > 1 ? `[${page.file}] ` : "";
   const text = contentText(html, business);
@@ -184,7 +193,7 @@ function pageQa(page: SitePage, site: QaSite, brief: SiteBrief, assets: string[]
   if (/>\s*0[1-9]\s*<\/(span|small|p|div)>/i.test(html)) qa.warnings.push(`${at}Numeração de seções (01, 02…) só quando a ordem informa algo.`);
 }
 
-export function staticQa(site: QaSite, brief: SiteBrief, assets: string[], history: { headline: string; texts: string[] }[], business?: { name: string; city: string }): StaticQa {
+export function staticQa(site: QaSite, brief: SiteBrief, assets: string[], history: { headline: string; texts: string[] }[], business?: QaBusiness): StaticQa {
   const { css, js } = site;
   const pages = site.pages?.length ? site.pages : [{ file: "index.html", html: site.html }];
   const pageFiles = pages.map((page) => page.file);

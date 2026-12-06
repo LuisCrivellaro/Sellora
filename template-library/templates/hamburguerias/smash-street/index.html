@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ business.name }} · Hamburgueria em {{ business.city }}</title>
+<meta name="description" content="{{ copy.subheadline }}">
+<meta property="og:title" content="{{ business.name }} · Hamburgueria em {{ business.city }}">
+<meta property="og:description" content="{{ copy.subheadline }}">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="{{ palette.bg }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{ fonts.href }}">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topo">
+  <div class="topo-in">
+    <a class="marca" href="#inicio">{{ business.name }}</a>
+    <button class="menu-botao" type="button" aria-expanded="false" aria-controls="menu-principal">Menu</button>
+    <nav id="menu-principal" class="nav" aria-label="Seções">
+      <!--@if show.cardapio--><a href="#cardapio">Cardápio</a><!--@endif-->
+      <a href="#casa">A casa</a>
+      <a href="#pedir">Pedir e chegar</a>
+      <!--@if has.phone--><a class="nav-acao" href="{{WHATSAPP_LINK}}" target="_blank" rel="noopener">{{ copy.ctaPrimary }}</a><!--@else--><a class="nav-acao" href="{{MAPS_LINK}}" target="_blank" rel="noopener">Ver como chegar</a><!--@endif-->
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section id="inicio" class="hero">
+    <div class="hero-grade">
+      <h1 class="letreiro"><span class="letreiro-nome">{{ business.name }}</span> <span class="letreiro-sub">{{ copy.headline }}</span></h1>
+      <figure class="hero-foto">
+        <img src="{{ images.hero.src }}" alt="{{ images.hero.alt }}" width="{{ images.hero.width }}" height="{{ images.hero.height }}" fetchpriority="high">
+        <span class="selo" aria-hidden="true">{{ copy.sticker }}</span>
+      </figure>
+      <div class="hero-texto">
+        <p class="hero-frase">{{ copy.subheadline }}</p>
+        <div class="acoes">
+          <!--@if has.phone--><a class="botao botao-cheio" href="{{WHATSAPP_LINK}}" target="_blank" rel="noopener">{{ copy.ctaPrimary }}</a><!--@else--><a class="botao botao-cheio" href="{{MAPS_LINK}}" target="_blank" rel="noopener">Ver como chegar</a><!--@endif-->
+          <!--@if show.cardapio--><a class="botao botao-linha" href="#cardapio">{{ copy.ctaSecondary }}</a><!--@else--><a class="botao botao-linha" href="#casa">Conhecer a casa</a><!--@endif-->
+        </div>
+        <p class="hero-local">{{ business.place }}</p>
+      </div>
+    </div>
+    <div class="faixa" aria-hidden="true">
+      <div class="faixa-trilho">
+        <span>{{ copy.ticker1 }}</span><span>{{ copy.ticker2 }}</span><span>{{ copy.ticker3 }}</span><span>{{ copy.ticker4 }}</span>
+        <span>{{ copy.ticker1 }}</span><span>{{ copy.ticker2 }}</span><span>{{ copy.ticker3 }}</span><span>{{ copy.ticker4 }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="casa" class="casa">
+    <div class="container casa-grade">
+      <div class="casa-texto revelar">
+        <h2>{{ copy.introTitle }}</h2>
+        <p class="casa-corpo">{{ copy.intro }}</p>
+      </div>
+      <figure class="casa-foto revelar">
+        <img src="{{ images.stack.src }}" alt="{{ images.stack.alt }}" width="{{ images.stack.width }}" height="{{ images.stack.height }}" loading="lazy" decoding="async">
+      </figure>
+    </div>
+  </section>
+
+  <!--@if show.cardapio-->
+  <section id="cardapio" class="cardapio">
+    <div class="container cardapio-grade">
+      <div class="cardapio-lista">
+        <h2 class="revelar">{{ copy.menuTitle }}</h2>
+        <!--@if menu.example--><p class="aviso-exemplo revelar">{{ menu.exampleNote }}</p><!--@endif-->
+        <ul class="itens">
+          <!--@each menu.items as item-->
+          <li class="item revelar">
+            <h3 class="item-nome">{{ item.name }}</h3>
+            <!--@if item.price--><p class="item-preco">{{ item.price }}</p><!--@endif-->
+            <!--@if item.description--><p class="item-desc">{{ item.description }}</p><!--@endif-->
+          </li>
+          <!--@endeach-->
+        </ul>
+      </div>
+      <figure class="cardapio-foto revelar">
+        <img src="{{ images.double.src }}" alt="{{ images.double.alt }}" width="{{ images.double.width }}" height="{{ images.double.height }}" loading="lazy" decoding="async">
+      </figure>
+    </div>
+  </section>
+  <!--@endif-->
+
+  <section id="chapa" class="chapa">
+    <div class="container">
+      <div class="chapa-cabeca revelar">
+        <h2>{{ copy.galleryTitle }}</h2>
+        <p>{{ copy.galleryText }}</p>
+      </div>
+      <div class="mosaico">
+        <figure class="m-a revelar"><img src="{{ images.fries.src }}" alt="{{ images.fries.alt }}" width="{{ images.fries.width }}" height="{{ images.fries.height }}" loading="lazy" decoding="async"></figure>
+        <figure class="m-b revelar"><img src="{{ images.combo.src }}" alt="{{ images.combo.alt }}" width="{{ images.combo.width }}" height="{{ images.combo.height }}" loading="lazy" decoding="async"></figure>
+        <figure class="m-c revelar"><img src="{{ images.place.src }}" alt="{{ images.place.alt }}" width="{{ images.place.width }}" height="{{ images.place.height }}" loading="lazy" decoding="async"></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="pedir" class="pedir">
+    <div class="container pedir-grade">
+      <div class="pedir-texto revelar">
+        <h2>{{ copy.closingTitle }}</h2>
+        <p>{{ copy.closingText }}</p>
+        <div class="acoes">
+          <!--@if has.phone--><a class="botao botao-escuro" href="{{WHATSAPP_LINK}}" target="_blank" rel="noopener">{{ copy.ctaPrimary }}</a><!--@endif-->
+          <a class="botao botao-contorno" href="{{MAPS_LINK}}" target="_blank" rel="noopener">Ver como chegar</a>
+          <!--@if has.instagram--><a class="botao botao-contorno" href="{{ instagram.url }}" target="_blank" rel="noopener">Instagram {{ instagram.handle }}</a><!--@endif-->
+        </div>
+      </div>
+      <dl class="dados revelar">
+        <div><dt>Onde</dt><dd><!--@if has.address-->{{ business.address }}<!--@else-->{{ business.place }}<!--@endif--></dd></div>
+        <!--@if has.phone--><div><dt>WhatsApp</dt><dd>{{PHONE_DISPLAY}}</dd></div><!--@endif-->
+        <!--@if has.hours--><div><dt>Horários</dt><dd><!--@each hours.lines as line--><span class="linha-horario">{{ line.days }}: {{ line.time }}</span><!--@endeach--></dd></div><!--@endif-->
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="container rodape-in">
+    <p class="rodape-marca">{{ business.name }}</p>
+    <p>{{ business.city }}, {{ business.uf }} · {{ year }}</p>
+  </div>
+</footer>
+</body>
+</html>

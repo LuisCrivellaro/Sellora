@@ -1,0 +1,83 @@
+{
+  "id": "smash-street",
+  "name": "Smash Street",
+  "version": "1.0.0",
+  "engine": "v7",
+  "status": "review",
+  "segments": ["hamburgueria"],
+  "styles": ["urbano", "tipografico", "neo-brutalista"],
+  "description": "Hamburgueria de chapa com energia de rua: tipografia condensada gigante, fundo quase preto, faixa de cor ácida em movimento e fotografia de perto, com o queijo escorrendo.",
+  "concept": "O nome da casa ocupa a largura da tela como um letreiro de rua, a foto do smash entra torta por cima e uma faixa amarela corre logo abaixo. Tudo direto, sem cerimônia: a página diz o que é, mostra o cardápio e leva para o WhatsApp.",
+  "fit": {
+    "priceTiers": ["popular", "medio"],
+    "keywords": ["smash", "street", "burger", "chapa", "grill", "brothers", "bros", "urban", "rua", "beco", "block", "garage", "garagem", "stack", "smashed"],
+    "goodFor": "Hamburguerias de smash, delivery forte, público jovem, casas com identidade urbana ou nome em inglês.",
+    "avoidFor": "Casas que se posicionam como gastronomia autoral, família com crianças pequenas ou ambiente romântico."
+  },
+  "hero": "tipografico",
+  "heroComposition": "Nome da casa em letras condensadas ocupando a largura em duas linhas; foto 4:5 do smash inclinada por cima, à direita; frase, ação principal e faixa de cor em movimento logo abaixo.",
+  "signatureMoment": "O letreiro gigante com a foto torta por cima e a faixa amarela correndo logo abaixo: parece um cartaz colado no muro.",
+  "mobileComposition": "Nome em duas linhas grandes, foto inclinada logo abaixo ocupando a largura, ação principal em largura total e a faixa amarela fechando a primeira tela.",
+  "imageStyle": "Fotografia de comida de perto, fundo escuro, luz dura lateral, queijo derretendo, textura de chapa, contraste alto e cores quentes saturadas.",
+  "motion": "expressiva",
+  "motionPlan": "Entrada do letreiro letra por linha e da foto girando para a posição; faixa de palavras correndo devagar (para com movimento reduzido); revelações curtas ao rolar e itens do cardápio acendendo no hover.",
+  "tone": "direto, urbano, bem-humorado sem gíria forçada",
+  "sections": [
+    { "id": "inicio", "function": "hero", "label": "Abertura", "required": true, "requires": [], "image": "hero" },
+    { "id": "casa", "function": "apresentacao", "label": "A casa", "required": true, "requires": [], "image": "stack" },
+    { "id": "cardapio", "function": "oferta", "label": "Cardápio", "required": false, "requires": ["menu"], "image": "double" },
+    { "id": "chapa", "function": "galeria", "label": "Da chapa", "required": true, "requires": [], "image": "fries" },
+    { "id": "pedir", "function": "contato", "label": "Pedir e chegar", "required": true, "requires": [], "image": null }
+  ],
+  "slots": [
+    { "key": "headline", "label": "Título (h1)", "max": 48, "default": "Smash na chapa em {city}", "guidance": "Linha logo abaixo do nome da casa (o nome já aparece gigante no letreiro): diz o que é e onde fica, em até seis palavras." },
+    { "key": "subheadline", "label": "Frase de abertura", "max": 170, "default": "Hambúrguer prensado na chapa quente, queijo derretido e batata para acompanhar. Peça pelo WhatsApp ou passe aqui.", "defaultNoPhone": "Hambúrguer prensado na chapa quente, queijo derretido e batata para acompanhar. Veja o cardápio e passe aqui.", "guidance": "Uma ou duas frases concretas sobre a comida. Sem fatos não confirmados." },
+    { "key": "ctaPrimary", "label": "Botão principal", "max": 28, "default": "Pedir no WhatsApp", "defaultNoPhone": "Ver como chegar", "guidance": "Verbo + objeto. Sem telefone: 'Ver como chegar'." },
+    { "key": "ctaSecondary", "label": "Botão secundário", "max": 28, "default": "Ver o cardápio", "guidance": "Leva ao cardápio ou à seção da casa." },
+    { "key": "sticker", "label": "Selo da foto", "max": 22, "default": "Feito na chapa", "guidance": "Duas ou três palavras sobre o preparo que a categoria implica." },
+    { "key": "ticker1", "label": "Faixa 1", "max": 24, "default": "Smash na chapa", "guidance": "Palavras curtas da faixa amarela (genéricas da categoria)." },
+    { "key": "ticker2", "label": "Faixa 2", "max": 24, "default": "Queijo derretido", "guidance": "Palavras curtas da faixa." },
+    { "key": "ticker3", "label": "Faixa 3", "max": 24, "default": "Batata crocante", "guidance": "Palavras curtas da faixa." },
+    { "key": "ticker4", "label": "Faixa 4", "max": 24, "default": "Pedido pelo WhatsApp", "defaultNoPhone": "Retire no balcão", "guidance": "Palavras curtas da faixa; sem telefone, fale de retirar no balcão." },
+    { "key": "introTitle", "label": "Título da casa", "max": 60, "default": "Pão, carne prensada e chapa quente", "guidance": "Título concreto da seção sobre a casa." },
+    { "key": "intro", "label": "Texto da casa", "max": 320, "default": "A carne vai para a chapa em bolinha e sai fina, com a borda tostada. O queijo derrete por cima e o pão vem tostado na manteiga. É hambúrguer para comer com a mão, sem frescura, em {city}.", "guidance": "Três frases sobre como esse tipo de hambúrguer é feito, sem afirmar receita própria ou ingrediente exclusivo." },
+    { "key": "menuTitle", "label": "Título do cardápio", "max": 40, "default": "O que sai da chapa", "guidance": "Título curto do cardápio." },
+    { "key": "galleryTitle", "label": "Título da galeria", "max": 50, "default": "Batata, combo e chapa quente", "guidance": "Título da faixa de fotos." },
+    { "key": "galleryText", "label": "Texto da galeria", "max": 200, "default": "Hambúrguer de chapa pede batata quente do lado e molho para mergulhar. As fotos são ilustrativas: as da casa entram no lugar.", "guidance": "Uma frase sobre acompanhamentos genéricos da categoria." },
+    { "key": "closingTitle", "label": "Título do fechamento", "max": 50, "default": "Bateu a fome em {city}?", "guidance": "Chamada final curta, pode ser pergunta direta." },
+    { "key": "closingText", "label": "Texto do fechamento", "max": 200, "default": "Chame no WhatsApp para pedir ou ver o que sai hoje. Se preferir vir até aqui, o mapa mostra o caminho.", "defaultNoPhone": "Passe aqui para pedir no balcão ou ver o que sai hoje. O mapa mostra o caminho até a chapa.", "guidance": "Como pedir ou chegar, sem inventar entrega, taxa ou horário." },
+    { "key": "message", "label": "Mensagem ao dono", "max": 400, "default": "Olá! Montei uma demonstração não oficial de site para a {name}, com cara de hamburgueria de chapa. Nada foi publicado. Posso te mandar o link para você ver?", "guidance": "Mensagem curta ao dono: demonstração não oficial, nada publicado, termina com pergunta." }
+  ],
+  "images": [
+    { "id": "hero", "role": "smash em destaque no hero", "aspect": "4:5", "priority": 1, "presence": "sem-pessoas", "subject": "smash burger duplo com queijo escorrendo, de perto", "light": "luz dura lateral sobre fundo escuro", "framing": "close frontal, 85 mm, o hambúrguer ocupa o quadro", "alt": "Hambúrguer duplo com queijo derretido escorrendo", "sample": "sample/hero.webp", "sampleSource": "https://images.unsplash.com/photo-1607013251379-e6eecfffe234" },
+    { "id": "stack", "role": "textura do queijo e da cebola", "aspect": "1:1", "priority": 2, "presence": "sem-pessoas", "subject": "detalhe de duas carnes com queijo derretido e cebola", "light": "luz quente lateral", "framing": "macro, pouca profundidade", "alt": "Detalhe de carnes com queijo e cebola", "sample": "sample/stack.webp", "sampleSource": "https://images.unsplash.com/photo-1542574271-7f3b92e6c821" },
+    { "id": "double", "role": "hambúrguer ao lado do cardápio", "aspect": "4:5", "priority": 3, "presence": "sem-pessoas", "subject": "hambúrguer duplo em fundo escuro", "light": "luz de recorte", "framing": "plano médio frontal", "alt": "Hambúrguer duplo com cheddar", "sample": "sample/double.webp", "sampleSource": "https://images.unsplash.com/photo-1572802419224-296b0aeee0d9" },
+    { "id": "fries", "role": "batata frita", "aspect": "4:3", "priority": 4, "presence": "sem-pessoas", "subject": "batata frita num cesto de metal", "light": "luz baixa e quente", "framing": "plano médio, fundo escuro", "alt": "Batata frita num cesto de metal", "sample": "sample/fries.webp", "sampleSource": "https://images.unsplash.com/photo-1630384060421-cb20d0e0649d" },
+    { "id": "combo", "role": "combo de hambúrguer e batata", "aspect": "3:2", "priority": 5, "presence": "sem-pessoas", "subject": "hambúrguer com batata sobre tábua", "light": "luz lateral quente", "framing": "plano médio na altura da mesa", "alt": "Hambúrguer com batata frita sobre uma tábua", "sample": "sample/combo.webp", "sampleSource": "https://images.unsplash.com/photo-1561758033-d89a9ad46330" },
+    { "id": "place", "role": "ambiente de balcão", "aspect": "16:9", "priority": 6, "presence": "sem-pessoas", "subject": "balcão de bar com luz baixa e quadros de giz desfocados", "light": "luz de pendentes amarelados", "framing": "plano aberto, 28 mm", "alt": "Balcão com luz baixa e banquetas", "sample": "sample/place.webp", "sampleSource": "https://images.unsplash.com/photo-1514933651103-005eec06c04b" }
+  ],
+  "palettes": [
+    { "id": "acido", "label": "Preto e amarelo ácido", "colors": { "bg": "#0e0d0b", "surface": "#1a1815", "ink": "#f5f0e6", "muted": "#b9b0a3", "accent": "#ffd23f", "accentInk": "#0e0d0b", "line": "#3a352e" } },
+    { "id": "brasa", "label": "Preto e vermelho brasa", "colors": { "bg": "#100c0a", "surface": "#1d1613", "ink": "#f7efe7", "muted": "#c2b2a6", "accent": "#ff5a36", "accentInk": "#100c0a", "line": "#3d2d26" } },
+    { "id": "neon", "label": "Grafite e verde neon", "colors": { "bg": "#0c0e0d", "surface": "#161a18", "ink": "#eef5ef", "muted": "#a9b6ad", "accent": "#b6f25c", "accentInk": "#0c0e0d", "line": "#2e3632" } }
+  ],
+  "fonts": [
+    { "id": "anton-archivo", "display": "Anton", "displayCategory": "condensada", "displayWeights": [400], "displayItalic": false, "body": "Archivo", "bodyWeights": [400, 600] },
+    { "id": "bebas-figtree", "display": "Bebas Neue", "displayCategory": "condensada", "displayWeights": [400], "displayItalic": false, "body": "Familjen Grotesk", "bodyWeights": [400, 600] }
+  ],
+  "components": ["letreiro-tipografico", "foto-inclinada", "faixa-em-movimento", "cardapio-lista", "galeria-assimetrica", "painel-de-pedido"],
+  "dependencies": ["Google Fonts (Anton/Bebas Neue + Archivo/Familjen Grotesk)"],
+  "license": {
+    "category": "C",
+    "code": "Código original da Sellora (HTML, CSS e JS escritos para a biblioteca V7).",
+    "origin": "Implementação original inspirada em princípios de cartaz de rua e marquees de sites de food service; nenhum código ou layout copiado.",
+    "fonts": "Anton, Bebas Neue, Archivo e Familjen Grotesk: SIL Open Font License 1.1 (Google Fonts).",
+    "images": "Amostras da Unsplash (Unsplash License: uso comercial livre, sem atribuição obrigatória; proibido vender a foto sem alteração ou montar serviço concorrente). Usadas só como prévia e alternativa; a demo usa imagens do Codex quando disponível.",
+    "icons": "Nenhum ícone de biblioteca; SVG inline próprio.",
+    "notes": "Categoria C = implementação própria a partir de princípios visuais. Uso comercial e reutilização em vários clientes liberados."
+  },
+  "quality": { "score": null, "reviewer": null, "reviewedAt": null, "notes": "Aguardando avaliação humana do proprietário." },
+  "changelog": [
+    { "version": "1.0.0", "date": "2026-12-06", "notes": "Primeira versão na biblioteca V7." }
+  ]
+}
