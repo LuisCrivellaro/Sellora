@@ -1,0 +1,82 @@
+{
+  "id": "american-retro",
+  "name": "American Retro",
+  "version": "1.0.0",
+  "engine": "v7",
+  "status": "review",
+  "segments": ["hamburgueria"],
+  "styles": ["retro", "vintage", "fotografico"],
+  "description": "Lanchonete americana clássica: fundo creme, vermelho cereja, letras slab grossas, xadrez na borda e foto emoldurada como cardápio de parede. Alegre, familiar e fácil de ler.",
+  "concept": "A página lembra a vitrine de um diner: o nome em letras de letreiro pintado, a foto do lanche numa moldura vermelha com faixa xadrez, cardápio em lista de quadro e um selo redondo carimbado. Clássico sem virar fantasia.",
+  "fit": {
+    "priceTiers": ["popular", "medio"],
+    "keywords": ["diner", "american", "americano", "retro", "classic", "clássico", "classico", "route", "66", "texas", "drive", "shake", "milk", "joe", "jack", "mike", "tio", "family", "lanchonete", "dog", "cheddar"],
+    "goodFor": "Hamburguerias familiares, lanchonetes clássicas, casas com milkshake e batata, público de todas as idades, nomes com referência americana.",
+    "avoidFor": "Casas autorais de ticket alto, propostas minimalistas ou de rua com identidade agressiva."
+  },
+  "hero": "moldura",
+  "heroComposition": "Nome da casa em slab grossa à esquerda sobre fundo creme, linha em vermelho, frase e ações; à direita, a foto 4:5 do lanche numa moldura vermelha grossa com faixa xadrez embaixo e um selo redondo carimbado no canto.",
+  "signatureMoment": "A foto emoldurada em vermelho com a faixa xadrez e o selo carimbado: parece o quadro do cardápio na parede de um diner.",
+  "mobileComposition": "Nome em slab grande, frase e ação principal em largura total; a foto emoldurada logo abaixo, com a faixa xadrez fechando a primeira dobra.",
+  "imageStyle": "Fotografia de lanche clara e apetitosa, cores vivas e saturadas, luz de dia ou de vitrine, pratos e cestinhas de diner, batata e milkshake.",
+  "motion": "moderada",
+  "motionPlan": "Moldura entrando com leve balanço, selo girando uma vez para o lugar e revelações curtas ao rolar; itens do cardápio ganham fundo no hover.",
+  "tone": "caloroso, alegre, simples, de família",
+  "sections": [
+    { "id": "inicio", "function": "hero", "label": "Abertura", "required": true, "requires": [], "image": "hero" },
+    { "id": "classico", "function": "apresentacao", "label": "O clássico", "required": true, "requires": [], "image": "classic" },
+    { "id": "cardapio", "function": "oferta", "label": "Cardápio", "required": false, "requires": ["menu"], "image": "plate" },
+    { "id": "acompanha", "function": "galeria", "label": "Fritas e shakes", "required": true, "requires": [], "image": "fries" },
+    { "id": "salao", "function": "espaco", "label": "O salão", "required": true, "requires": [], "image": "booth" },
+    { "id": "pedido", "function": "contato", "label": "Pedido", "required": true, "requires": [], "image": null }
+  ],
+  "slots": [
+    { "key": "headline", "label": "Linha do título (h1)", "max": 50, "default": "Hambúrguer clássico em {city}", "guidance": "Linha em vermelho abaixo do nome da casa: o que é e onde fica." },
+    { "key": "subheadline", "label": "Frase de abertura", "max": 170, "default": "Pão macio, carne na chapa, queijo derretido, batata e milkshake. O lanche de sempre, para pedir pelo WhatsApp ou comer aqui.", "defaultNoPhone": "Pão macio, carne na chapa, queijo derretido, batata e milkshake. O lanche de sempre, para comer aqui ou levar.", "guidance": "Uma ou duas frases concretas sobre o lanche clássico." },
+    { "key": "ctaPrimary", "label": "Botão principal", "max": 28, "default": "Pedir pelo WhatsApp", "defaultNoPhone": "Ver como chegar", "guidance": "Verbo + objeto." },
+    { "key": "ctaSecondary", "label": "Botão secundário", "max": 28, "default": "Ver o cardápio", "guidance": "Leva ao cardápio." },
+    { "key": "badge", "label": "Selo redondo", "max": 22, "default": "Burger e shake", "guidance": "Duas ou três palavras do carimbo (genérico da categoria, sem ano ou prêmio)." },
+    { "key": "introTitle", "label": "Título do clássico", "max": 60, "default": "O clássico, do jeito que tem que ser", "guidance": "Título sobre o hambúrguer clássico." },
+    { "key": "intro", "label": "Texto do clássico", "max": 300, "default": "Pão com gergelim, carne grelhada, queijo, alface, tomate e picles. Tem gente que pede sempre o mesmo, e tudo bem: o clássico existe para isso. Em {city}, para o almoço ou para a noite.", "guidance": "Duas ou três frases sobre o lanche clássico, sem afirmar receita própria." },
+    { "key": "menuTitle", "label": "Título do cardápio", "max": 40, "default": "No quadro de hoje", "guidance": "Título curto do cardápio." },
+    { "key": "sideTitle", "label": "Título de acompanhamentos", "max": 50, "default": "Batata quente e shake gelado", "guidance": "Título da seção de acompanhamentos genéricos." },
+    { "key": "sideText", "label": "Texto de acompanhamentos", "max": 220, "default": "Lanche de diner pede batata crocante na cestinha e um milkshake bem gelado do lado. As fotos são ilustrativas: as da casa entram no lugar.", "guidance": "Uma ou duas frases sobre acompanhamentos genéricos da categoria." },
+    { "key": "roomTitle", "label": "Título do salão", "max": 50, "default": "Mesa para a família toda", "guidance": "Título sobre comer no salão, sem inventar estrutura." },
+    { "key": "roomText", "label": "Texto do salão", "max": 220, "default": "Venha com as crianças, com os amigos ou sozinho no balcão. Hambúrguer bom é para dividir a mesa.", "guidance": "Uma ou duas frases sobre o momento de comer, sem afirmar capacidade ou brinquedoteca." },
+    { "key": "closingTitle", "label": "Título do pedido", "max": 50, "default": "Bateu a vontade?", "guidance": "Chamada final curta." },
+    { "key": "closingText", "label": "Texto do pedido", "max": 200, "default": "Mande uma mensagem no WhatsApp para pedir ou tirar dúvidas. Se preferir vir, o mapa mostra o caminho.", "defaultNoPhone": "Passe aqui para pedir no balcão. O mapa mostra o caminho.", "guidance": "Como pedir ou chegar, sem inventar entrega, taxa ou horário." },
+    { "key": "message", "label": "Mensagem ao dono", "max": 400, "default": "Olá! Montei uma demonstração não oficial de site para a {name}, com cara de lanchonete americana clássica. Nada foi publicado. Posso te mandar o link para você ver?", "guidance": "Mensagem curta ao dono: demonstração não oficial, nada publicado, termina com pergunta." }
+  ],
+  "images": [
+    { "id": "hero", "role": "lanche emoldurado no hero", "aspect": "4:5", "priority": 1, "presence": "sem-pessoas", "subject": "hambúrguer com gergelim e batata frita servido em prato de diner", "light": "luz de dia, cores vivas", "framing": "plano médio na altura do prato", "alt": "Hambúrguer com gergelim e batata frita servido no prato", "sample": "sample/hero.webp", "sampleSource": "https://images.unsplash.com/photo-1602030638412-bb8dcc0bc8b0" },
+    { "id": "classic", "role": "o hambúrguer clássico recortado", "aspect": "1:1", "priority": 2, "presence": "sem-pessoas", "subject": "hambúrguer clássico com alface, tomate, queijo e bacon", "light": "luz de estúdio frontal", "framing": "frontal, centrado, fundo liso", "alt": "Hambúrguer clássico com alface, tomate, queijo e bacon", "sample": "sample/classic.webp", "sampleSource": "https://images.unsplash.com/photo-1586190848861-99aa4a171e90" },
+    { "id": "plate", "role": "prato servido ao lado do cardápio", "aspect": "4:3", "priority": 3, "presence": "sem-pessoas", "subject": "prato com hambúrguer, batata e molho", "light": "luz natural de mesa", "framing": "plano médio de cima em 45 graus", "alt": "Prato com hambúrguer, batata frita e molho", "sample": "sample/plate.webp", "sampleSource": "https://images.unsplash.com/photo-1460306855393-0410f61241c7" },
+    { "id": "fries", "role": "batata frita", "aspect": "1:1", "priority": 4, "presence": "sem-pessoas", "subject": "batata frita temperada sobre fundo escuro", "light": "luz quente lateral", "framing": "de cima, enquadramento fechado", "alt": "Batata frita temperada", "sample": "sample/fries.webp", "sampleSource": "https://images.unsplash.com/photo-1541592106381-b31e9677c0e5" },
+    { "id": "shake", "role": "milkshake", "aspect": "3:4", "priority": 5, "presence": "sem-pessoas", "subject": "milkshake de chocolate com cobertura num copo alto", "light": "luz de dia", "framing": "plano médio na altura do copo", "alt": "Milkshake de chocolate com cobertura", "sample": "sample/shake.webp", "sampleSource": "https://images.unsplash.com/photo-1572490122747-3968b75cc699" },
+    { "id": "booth", "role": "salão de diner", "aspect": "16:9", "priority": 6, "presence": "sem-pessoas", "subject": "salão de lanchonete com mesas, cadeiras vermelhas e luz pendente", "light": "luz de dia com pendentes acesos", "framing": "plano aberto", "alt": "Salão com mesas de madeira e cadeiras vermelhas", "sample": "sample/booth.webp", "sampleSource": "https://images.unsplash.com/photo-1552566626-52f8b828add9" }
+  ],
+  "palettes": [
+    { "id": "cereja", "label": "Creme e vermelho cereja", "colors": { "bg": "#f7eedd", "surface": "#fffaf0", "ink": "#221c18", "muted": "#5c4f44", "accent": "#b3141c", "accentInk": "#fffaf0", "line": "#e0cfb2" } },
+    { "id": "marinho", "label": "Creme e azul marinho", "colors": { "bg": "#f5efe1", "surface": "#fffbf2", "ink": "#1d1f26", "muted": "#53535c", "accent": "#1f3a68", "accentInk": "#fdf8ee", "line": "#ddd3bd" } },
+    { "id": "menta", "label": "Creme e verde diner", "colors": { "bg": "#f4efe0", "surface": "#fffbf1", "ink": "#1c2220", "muted": "#4e5752", "accent": "#0d6157", "accentInk": "#fbf7ec", "line": "#d8d4bf" } }
+  ],
+  "fonts": [
+    { "id": "alfa-karla", "display": "Alfa Slab One", "displayCategory": "slab", "displayWeights": [400], "displayItalic": false, "body": "Karla", "bodyWeights": [400, 700] },
+    { "id": "bowlby-worksans", "display": "Bowlby One", "displayCategory": "display", "displayWeights": [400], "displayItalic": false, "body": "Work Sans", "bodyWeights": [400, 600] }
+  ],
+  "components": ["moldura-com-xadrez", "selo-carimbado", "cardapio-de-quadro", "dupla-de-acompanhamentos", "salao-panoramico", "painel-de-pedido"],
+  "dependencies": ["Google Fonts (Alfa Slab One/Bowlby One + Karla/Work Sans)"],
+  "license": {
+    "category": "C",
+    "code": "Código original da Sellora (HTML, CSS e JS escritos para a biblioteca V7).",
+    "origin": "Implementação original inspirada em princípios gráficos de diners americanos (slab, xadrez, creme e vermelho); nenhum código, marca ou layout copiado.",
+    "fonts": "Alfa Slab One, Bowlby One, Karla e Work Sans: SIL Open Font License 1.1 (Google Fonts).",
+    "images": "Amostras da Unsplash (Unsplash License: uso comercial livre, sem atribuição obrigatória; proibido vender a foto sem alteração ou montar serviço concorrente). Usadas só como prévia e alternativa; a demo usa imagens do Codex quando disponível.",
+    "icons": "Nenhum ícone de biblioteca; o xadrez é gradiente CSS.",
+    "notes": "Categoria C = implementação própria a partir de princípios visuais. Uso comercial e reutilização em vários clientes liberados."
+  },
+  "quality": { "score": null, "reviewer": null, "reviewedAt": null, "notes": "Aguardando avaliação humana do proprietário." },
+  "changelog": [
+    { "version": "1.0.0", "date": "2026-12-06", "notes": "Primeira versão na biblioteca V7." }
+  ]
+}

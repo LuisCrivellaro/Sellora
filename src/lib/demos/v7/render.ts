@@ -18,8 +18,8 @@ type Node =
   | { type: "if"; path: string; negate: boolean; then: Node[]; else: Node[] }
   | { type: "each"; path: string; alias: string; body: Node[] };
 
-const TOKEN = /<!--@(if|else|endif|each|endeach)\b\s*([^>]*?)\s*-->|\{\{\s*([a-z][a-zA-Z0-9_.]*)\s*\}\}/g;
-const PATH = /^[a-z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)*$/;
+const TOKEN = /<!--@(if|else|endif|each|endeach)\b\s*([^>]*?)\s*-->|\{\{\s*([a-z][a-zA-Z0-9_.-]*)\s*\}\}/g;
+const PATH = /^[a-z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+(-[a-zA-Z0-9_]+)*)*$/;
 
 export function parseTemplate(source: string, file = "template"): Node[] {
   const root: Node[] = [];
@@ -48,7 +48,7 @@ export function parseTemplate(source: string, file = "template"): Node[] {
       if (stack[stack.length - 1]?.node.type !== "if") throw new TemplateRenderError(`${file}:${line} @endif sem @if`);
       stack.pop();
     } else if (directive === "each") {
-      const parts = arg.match(/^([a-z][a-zA-Z0-9_.]*)\s+as\s+([a-z][a-zA-Z0-9]*)$/);
+      const parts = arg.match(/^([a-z][a-zA-Z0-9_.-]*)\s+as\s+([a-z][a-zA-Z0-9]*)$/);
       if (!parts || !PATH.test(parts[1])) throw new TemplateRenderError(`${file}:${line} @each inválido: "${arg}" (use "@each lista as item")`);
       if (parts[2] === "loop") throw new TemplateRenderError(`${file}:${line} "loop" é reservado`);
       const node: Extract<Node, { type: "each" }> = { type: "each", path: parts[1], alias: parts[2], body: [] };

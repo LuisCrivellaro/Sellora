@@ -1,0 +1,81 @@
+{
+  "id": "gourmet-premium",
+  "name": "Gourmet Premium",
+  "version": "1.0.0",
+  "engine": "v7",
+  "status": "review",
+  "segments": ["hamburgueria"],
+  "styles": ["luxury", "cinematografico", "editorial", "sofisticado"],
+  "description": "Hamburgueria autoral de noite: foto de cinema em tela cheia, serifa clássica em itálico, preto profundo e detalhes em latão. Calma, espaçada e com cara de casa que se reserva.",
+  "concept": "A página abre como a primeira cena de um filme: o hambúrguer em tela cheia, quase no escuro, e o nome da casa em serifa fina. Depois, três fotos de detalhe contam o preparo e o cardápio aparece como carta de restaurante, com preço alinhado por linha pontilhada.",
+  "fit": {
+    "priceTiers": ["medio", "premium"],
+    "keywords": ["gourmet", "artesanal", "prime", "black", "angus", "wagyu", "dry", "aged", "bistro", "bistrô", "house", "kitchen", "grill", "club", "reserva", "noir", "maison", "premium"],
+    "goodFor": "Hamburguerias autorais, ticket médio alto, salão para jantar, casal e grupos pequenos, casas com carne maturada ou blend próprio.",
+    "avoidFor": "Delivery barato, lanchonete de bairro, público infantil e casas com identidade de rua ou bem-humorada."
+  },
+  "hero": "foto-painel",
+  "heroComposition": "Foto 16:9 do hambúrguer ocupando a tela inteira com escurecimento suave embaixo; nome da casa em serifa grande no canto inferior esquerdo, linha curta em itálico, ação principal e um fio de latão.",
+  "signatureMoment": "A primeira tela em tela cheia, escura, com o nome em serifa fina sobre a foto: parece abertura de filme, não página de lanchonete.",
+  "mobileComposition": "Foto recortada em retrato ocupando quase toda a primeira tela, nome em duas linhas sobre o escurecimento, ação principal em largura total.",
+  "imageStyle": "Fotografia gastronômica escura e cinematográfica: fundo preto, luz recortada vinda de um lado, sombras profundas, brilho no pão, cores quentes contidas e muita área escura.",
+  "motion": "moderada",
+  "motionPlan": "Zoom lento da foto do hero ao carregar, entrada do nome com fade e leve subida, fio de latão crescendo; revelações suaves ao rolar e linhas do cardápio acendendo no hover.",
+  "tone": "elegante, sereno, preciso, sem afetação",
+  "sections": [
+    { "id": "inicio", "function": "hero", "label": "Abertura", "required": true, "requires": [], "image": "hero" },
+    { "id": "preparo", "function": "processo", "label": "O preparo", "required": true, "requires": [], "image": "detail-a" },
+    { "id": "carta", "function": "oferta", "label": "A carta", "required": false, "requires": ["menu"], "image": "plate" },
+    { "id": "salao", "function": "espaco", "label": "O salão", "required": true, "requires": [], "image": "room" },
+    { "id": "visita", "function": "contato", "label": "Visita", "required": true, "requires": [], "image": null }
+  ],
+  "slots": [
+    { "key": "headline", "label": "Linha do título (h1)", "max": 60, "default": "Hambúrguer de autor em {city}", "guidance": "Linha em itálico abaixo do nome da casa: o que é e onde fica, sem superlativo." },
+    { "key": "subheadline", "label": "Frase de abertura", "max": 170, "default": "Pão macio, carne selada no ponto e acompanhamentos pensados para a noite. Reserve uma mesa ou peça para levar.", "defaultNoPhone": "Pão macio, carne selada no ponto e acompanhamentos pensados para a noite. Veja a carta e venha conhecer o salão.", "guidance": "Uma ou duas frases concretas, calmas, sem fatos não confirmados." },
+    { "key": "ctaPrimary", "label": "Botão principal", "max": 28, "default": "Reservar pelo WhatsApp", "defaultNoPhone": "Ver como chegar", "guidance": "Verbo + objeto, tom de restaurante (reservar, pedir)." },
+    { "key": "ctaSecondary", "label": "Botão secundário", "max": 28, "default": "Ver a carta", "guidance": "Leva à carta ou ao preparo." },
+    { "key": "processTitle", "label": "Título do preparo", "max": 60, "default": "Três tempos de um hambúrguer bem feito", "guidance": "Título da seção de preparo, sobre o método genérico da categoria." },
+    { "key": "processIntro", "label": "Texto do preparo", "max": 260, "default": "Um bom hambúrguer de casa autoral depende de pouca coisa feita com cuidado: o ponto da carne, o queijo no tempo certo e um pão que segura tudo até a última mordida.", "guidance": "Duas frases sobre o método, sem afirmar receita própria." },
+    { "key": "stepA", "label": "Tempo 1", "max": 90, "default": "A carne vai à chapa bem quente para selar por fora e manter o suco por dentro.", "guidance": "Uma frase sobre a carne." },
+    { "key": "stepB", "label": "Tempo 2", "max": 90, "default": "O queijo derrete sobre a carne ainda na chapa, até cobrir as bordas.", "guidance": "Uma frase sobre o queijo ou a montagem." },
+    { "key": "stepC", "label": "Tempo 3", "max": 90, "default": "Montagem na hora, com folhas frescas, tomate e cebola em rodelas finas.", "guidance": "Uma frase sobre a montagem ou o serviço." },
+    { "key": "menuTitle", "label": "Título da carta", "max": 40, "default": "A carta", "guidance": "Título curto da carta." },
+    { "key": "roomTitle", "label": "Título do salão", "max": 60, "default": "Luz baixa, mesa posta e tempo para jantar", "guidance": "Título sobre a experiência de comer no salão, sem inventar decoração." },
+    { "key": "roomText", "label": "Texto do salão", "max": 240, "default": "Hambúrguer também pode ser jantar. Venha sem pressa, divida uma porção e escolha com calma. A foto é ilustrativa: a do salão da casa entra no lugar.", "guidance": "Duas frases sobre o momento de comer, sem afirmar capacidade, música ou decoração." },
+    { "key": "closingTitle", "label": "Título da visita", "max": 50, "default": "Sua mesa em {city}", "guidance": "Chamada final curta." },
+    { "key": "closingText", "label": "Texto da visita", "max": 200, "default": "Chame no WhatsApp para reservar ou pedir para levar. O mapa mostra o caminho até o salão.", "defaultNoPhone": "Venha conhecer o salão e escolher na carta. O mapa mostra o caminho.", "guidance": "Como reservar, pedir ou chegar, sem inventar entrega, taxa ou horário." },
+    { "key": "message", "label": "Mensagem ao dono", "max": 400, "default": "Olá! Montei uma demonstração não oficial de site para a {name}, com uma linha mais elegante, de hamburgueria autoral. Nada foi publicado. Posso te mandar o link para você ver?", "guidance": "Mensagem curta ao dono: demonstração não oficial, nada publicado, termina com pergunta." }
+  ],
+  "images": [
+    { "id": "hero", "role": "hambúrguer em tela cheia na abertura", "aspect": "16:9", "priority": 1, "presence": "sem-pessoas", "subject": "hambúrguer autoral com queijo derretido e folhas, sobre fundo escuro", "light": "luz recortada lateral, sombras profundas", "framing": "plano médio, assunto à direita, muito espaço escuro à esquerda", "alt": "Hambúrguer com queijo derretido e folhas sobre fundo escuro", "sample": "sample/hero.webp", "sampleSource": "https://images.unsplash.com/photo-1596662951482-0c4ba74a6df6" },
+    { "id": "detail-a", "role": "detalhe da carne e do queijo", "aspect": "3:4", "priority": 2, "presence": "sem-pessoas", "subject": "corte lateral de duas carnes com queijo e presunto cru", "light": "luz quente lateral", "framing": "macro, pouca profundidade", "alt": "Detalhe de duas carnes com queijo derretido", "sample": "sample/detail-a.webp", "sampleSource": "https://images.unsplash.com/photo-1553979459-d2229ba7433b" },
+    { "id": "detail-b", "role": "detalhe do queijo derretendo", "aspect": "3:4", "priority": 3, "presence": "sem-pessoas", "subject": "hambúrguer com queijo derretendo e bacon", "light": "luz quente de recorte", "framing": "close frontal", "alt": "Queijo derretendo sobre a carne e o bacon", "sample": "sample/detail-b.webp", "sampleSource": "https://images.unsplash.com/photo-1550317138-10000687a72b" },
+    { "id": "detail-c", "role": "ingredientes da montagem", "aspect": "3:4", "priority": 4, "presence": "sem-pessoas", "subject": "ingredientes do hambúrguer suspensos em camadas sobre fundo escuro", "light": "luz suave frontal", "framing": "plano fechado vertical", "alt": "Ingredientes do hambúrguer em camadas: cebola, tomate, carne com queijo e folhas", "sample": "sample/detail-c.webp", "sampleSource": "https://images.unsplash.com/photo-1625813506062-0aeb1d7a094b" },
+    { "id": "room", "role": "salão à noite", "aspect": "16:9", "priority": 5, "presence": "figurantes", "subject": "salão de restaurante com luz baixa de pendentes e mesas de madeira", "light": "luz quente de pendentes", "framing": "plano aberto, 24 mm", "alt": "Salão com luz baixa de pendentes e mesas de madeira", "sample": "sample/room.webp", "sampleSource": "https://images.unsplash.com/photo-1590846406792-0adc7f938f1d" },
+    { "id": "plate", "role": "hambúrguer ao lado da carta", "aspect": "4:5", "priority": 6, "presence": "sem-pessoas", "subject": "hambúrguer duplo servido, fundo de salão desfocado", "light": "luz natural suave", "framing": "plano médio, 85 mm, fundo desfocado", "alt": "Hambúrguer duplo com queijo e tomate servido no salão", "sample": "sample/plate.webp", "sampleSource": "https://images.unsplash.com/photo-1572448862527-d3c904757de6" }
+  ],
+  "palettes": [
+    { "id": "latao", "label": "Preto e latão", "colors": { "bg": "#0e0d0b", "surface": "#181613", "ink": "#f1ebe0", "muted": "#b6aa98", "accent": "#c9a45c", "accentInk": "#14110c", "line": "#36312a" } },
+    { "id": "vinho", "label": "Vinho escuro e cobre", "colors": { "bg": "#130c0d", "surface": "#1e1415", "ink": "#f4ece6", "muted": "#bfaaa2", "accent": "#d29b6c", "accentInk": "#160d0c", "line": "#3d2a2a" } },
+    { "id": "grafite", "label": "Grafite e champanhe", "colors": { "bg": "#111213", "surface": "#1a1b1d", "ink": "#efede8", "muted": "#ada9a1", "accent": "#d8c39a", "accentInk": "#141414", "line": "#33343a" } }
+  ],
+  "fonts": [
+    { "id": "cormorant-manrope", "display": "Cormorant Garamond", "displayCategory": "serifa", "displayWeights": [500, 600], "displayItalic": true, "body": "Manrope", "bodyWeights": [400, 600] },
+    { "id": "playfair-inter", "display": "Playfair Display", "displayCategory": "serifa", "displayWeights": [500, 600], "displayItalic": true, "body": "Inter Tight", "bodyWeights": [400, 600] }
+  ],
+  "components": ["hero-tela-cheia", "triptico-de-preparo", "carta-com-pontilhado", "salao-panoramico", "visita-com-dados"],
+  "dependencies": ["Google Fonts (Cormorant Garamond/Playfair Display + Manrope/Inter Tight)"],
+  "license": {
+    "category": "C",
+    "code": "Código original da Sellora (HTML, CSS e JS escritos para a biblioteca V7).",
+    "origin": "Implementação original inspirada em princípios de sites de restaurantes autorais (foto em tela cheia, serifa, carta com preço pontilhado); nenhum código ou layout copiado.",
+    "fonts": "Cormorant Garamond, Playfair Display, Manrope e Inter Tight: SIL Open Font License 1.1 (Google Fonts).",
+    "images": "Amostras da Unsplash (Unsplash License: uso comercial livre, sem atribuição obrigatória; proibido vender a foto sem alteração ou montar serviço concorrente). Usadas só como prévia e alternativa; a demo usa imagens do Codex quando disponível.",
+    "icons": "Nenhum ícone de biblioteca.",
+    "notes": "Categoria C = implementação própria a partir de princípios visuais. Uso comercial e reutilização em vários clientes liberados."
+  },
+  "quality": { "score": null, "reviewer": null, "reviewedAt": null, "notes": "Aguardando avaliação humana do proprietário." },
+  "changelog": [
+    { "version": "1.0.0", "date": "2026-12-06", "notes": "Primeira versão na biblioteca V7." }
+  ]
+}
