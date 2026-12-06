@@ -11,6 +11,8 @@ import { creationContrastIssues, creationSignature, creativeReferenceSchema, dem
 import { demoDataRoot, LocalCodex } from "./codex-server";
 import { ClaudeWriter } from "./claude-server";
 import { generateV6, V6GenerationError } from "./v6/generator";
+import { generateV7 } from "./v7/generator";
+import { confirmedFactsSchema } from "./v7/content";
 import { withoutBusinessFields } from "./creative-review";
 import { correctionPrompt, draftPrompt, skillInstructions } from "./generation-prompts";
 
@@ -19,7 +21,21 @@ export const generationRequestSchema = z.object({
   textProvider: demoTextProviderSchema.default("claude"),
   /** Sempre Codex (Gemini removido em 2026-11-12). Um pedido antigo com "gemini" é tratado como Codex, nunca como API paga. */
   imageProvider: z.enum(["codex", "gemini"]).default("codex").transform((): DemoImageProvider => "codex"),
-  generator: z.enum(["v5", "v6"]).default("v6"),
+  generator: z.enum(["v5", "v6", "v7"]).default("v6"),
+  /**
+   * Motor V7 (template da biblioteca + personalização). Fatos confirmados pelo administrador entram literalmente;
+   * o resto do conteúdo é exemplo rotulado. Nenhum campo daqui vai ao modelo além do que o template pede.
+   */
+  v7: z.object({
+    templateId: z.string().regex(/^[a-z][a-z0-9-]{2,40}$/).nullable().optional(),
+    avoid: z.array(z.string().max(41)).max(10).optional(),
+    palette: z.string().max(40).nullable().optional(),
+    fonts: z.string().max(40).nullable().optional(),
+    copy: z.enum(["padrao", "ia"]).default("padrao"),
+    imageBudget: z.number().int().min(0).max(12).optional(),
+    exampleContent: z.boolean().default(true),
+    facts: confirmedFactsSchema.default(confirmedFactsSchema.parse({})),
+  }).strict().optional(),
   /** Só para os marcadores de contato do site V6. Nunca entra em prompt de modelo. */
   phone: z.string().max(80).default(""),
   /** Id do lead no CRM, para a observabilidade (Cloud 3D) abrir o registro certo. Não vai ao modelo. */
@@ -218,8 +234,36 @@ async function executeV6(job: DemoGenerationJob, request: GenerationRequest) {
   }
 }
 
+async function executeV7(job: DemoGenerationJob, request: GenerationRequest) {
+  try {
+    request = await withSavedHistory(request);
+    const history = request.history.filter((item) => item.style).map((item) => ({ segment: item.segment, ...item.style!, texts: item.texts }));
+    const v7 = request.v7 ?? { copy: "padrao" as const, exampleContent: true, facts: confirmedFactsSchema.parse({}) };
+    // V7: template da biblioteca; IA só no modo de texto "ia"; Codex só até o orçamento de imagens.
+    const result = await generateV7(job.id, {
+      business: request.business, phone: request.phone, history, facts: v7.facts, templateId: v7.templateId ?? null, avoid: v7.avoid, palette: v7.palette ?? null, fonts: v7.fonts ?? null,
+      copy: v7.copy, imageBudget: v7.imageBudget, exampleContent: v7.exampleContent, adjustments: request.adjustments,
+      text: request.textEngine === "cloud" && request.cloud ? { engine: "cloud", jobId: job.id, confirmation: request.cloud } : { engine: "local" },
+    }, { phase: (text) => phase(job, text), checkpoint: () => checkpoint(job) });
+    job.textEstimatedUsd = result.estimatedUsd;
+    const ready = result.site.qa.status === "needs_review" ? `Demo V7 pronta (${result.template.name}), com pendências para revisão` : `Demo V7 pronta (${result.template.name})`;
+    const finished: DemoGenerationJob = { ...job, status: "completed", recoverable: false, phase: ready, finishedAt: new Date().toISOString(), result: { site: result.site, message: result.message, textProvider: "claude", imageProvider: request.imageProvider }, error: null };
+    finished.events = [...(job.events ?? []), { at: finished.finishedAt!, phase: finished.phase }];
+    await persist(finished);
+    Object.assign(job, finished);
+  } catch (error) {
+    const at = new Date().toISOString();
+    const recoverable = error instanceof V6GenerationError && error.recoverable;
+    const label = recoverable ? "Geração interrompida (etapas salvas para retomar)" : "Geração interrompida";
+    Object.assign(job, { status: "failed", recoverable, phase: label, finishedAt: at, events: [...(job.events ?? []), { at, phase: label }], result: null, error: error instanceof Error ? error.message : "Não foi possível gerar a demo." });
+    if (error instanceof DemoCancelledError) Object.assign(job, { status: "cancelled", recoverable: false, phase: "Geração cancelada", error: null });
+    await persist(job).catch(() => {});
+  }
+}
+
 async function execute(job: DemoGenerationJob, request: GenerationRequest) {
   if (request.generator === "v6") return executeV6(job, request);
+  if (request.generator === "v7") return executeV7(job, request);
   let codex: LocalCodex | undefined;
   try {
     request = await withSavedHistory(request);
@@ -297,7 +341,7 @@ export function startDemoGeneration(input: GenerationInput): Promise<DemoGenerat
     if (existing) {
       if (existing.businessKey !== businessKey) throw new Error("Este trabalho pertence a outro cadastro.");
       // V6 com falha recuperável: o mesmo id retoma do checkpoint (briefing, imagem e código já salvos).
-      if (existing.status === "failed" && existing.recoverable && existing.generator === "v6") {
+      if (existing.status === "failed" && existing.recoverable && (existing.generator === "v6" || existing.generator === "v7")) {
         if ([...jobs.values()].some((job) => job.id !== existing.id && job.status === "running")) throw new DemoBusyError("Há uma geração em andamento. O próximo item começará ao terminar.");
         const stored = generationRequestSchema.parse(JSON.parse(await readFile(requestFile(existing.id), "utf8")));
         // Nova tentativa usa o motor e a confirmação do pedido atual: na nuvem, cada tentativa precisa de nova confirmação.
@@ -315,10 +359,11 @@ export function startDemoGeneration(input: GenerationInput): Promise<DemoGenerat
     if ([...jobs.values()].some((job) => job.status === "running")) throw new DemoBusyError("Há uma geração em andamento. O próximo item começará ao terminar.");
     if (request.leadId && [...jobs.values()].some((job) => job.leadId === request.leadId && job.status === "paused")) throw new DemoBusyError("Este estabelecimento já tem uma geração pausada. Retome o trabalho existente.");
     if (request.textEngine === "cloud") {
-      if (request.generator !== "v6") throw new Error("A nuvem só atende o gerador V6.");
+      if (request.generator === "v5") throw new Error("A nuvem só atende os geradores V6 e V7.");
+      if (request.generator === "v7" && request.v7?.copy !== "ia") throw new Error("No V7, a nuvem só é usada no modo de texto com IA.");
       await assertCloudAllowed(request.cloud);
     }
-    const job: DemoGenerationJob = { id: request.id, businessKey, textProvider: request.generator === "v6" ? "claude" : request.textProvider, imageProvider: request.imageProvider, generator: request.generator, textEngine: request.textEngine, leadId: request.leadId, startedAt: new Date().toISOString(), events: [{ at: new Date().toISOString(), phase: "Preparando a geração" }], status: "running", phase: "Preparando a geração", error: null, result: null };
+    const job: DemoGenerationJob = { id: request.id, businessKey, textProvider: request.generator === "v5" ? request.textProvider : "claude", imageProvider: request.imageProvider, generator: request.generator, textEngine: request.textEngine, leadId: request.leadId, startedAt: new Date().toISOString(), events: [{ at: new Date().toISOString(), phase: "Preparando a geração" }], status: "running", phase: "Preparando a geração", error: null, result: null };
     jobs.set(job.id, job);
     try {
       await mkdir(path.join(demoDataRoot(), "requests"), { recursive: true });

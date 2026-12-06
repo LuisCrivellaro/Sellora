@@ -22,7 +22,7 @@ export type AgentStatus = "paused" | "queued" | "running" | "waiting_approval" |
 const jobSchema = z.object({
   id: z.uuid(), businessKey: z.string(), status: z.enum(["running", "paused", "cancelled", "completed", "failed"]), phase: z.string(),
   error: z.string().nullable().optional(), textProvider: z.enum(["claude", "codex"]).optional(), imageProvider: z.string().optional(),
-  generator: z.enum(["v5", "v6"]).optional(), leadId: z.string().optional(), startedAt: z.string().optional(), finishedAt: z.string().optional(),
+  generator: z.enum(["v5", "v6", "v7"]).optional(), leadId: z.string().optional(), startedAt: z.string().optional(), finishedAt: z.string().optional(),
   events: z.array(z.object({ at: z.string(), phase: z.string() })).optional(),
   result: z.object({ site: z.object({ id: z.string() }).loose().optional() }).loose().nullable().optional(),
 }).loose();

@@ -57,7 +57,7 @@ export class V6GenerationError extends Error {
   constructor(message: string, readonly recoverable: boolean) { super(message); }
 }
 
-interface Writer {
+export interface Writer {
   structured<T>(prompt: string, schema: z.ZodType<T>, effort: ClaudeEffort): Promise<T>;
   /** Chamadas da revisão de impacto visual: orçamento e custo contados à parte. */
   visual<T>(prompt: string, images: ClaudeImage[], schema: z.ZodType<T>, effort: ClaudeEffort): Promise<T>;
@@ -73,7 +73,7 @@ interface Writer {
  * Claude é o único autor de texto, design e código do V6 (pelo Claude Code local ou pela API, conforme a fonte).
  * O Codex fica só com as imagens.
  */
-async function openWriter(workspace: string, instructions: string, budget: { calls: number; visualCalls: number; visualLimit: number }, source: TextSource): Promise<Writer> {
+export async function openWriter(workspace: string, instructions: string, budget: { calls: number; visualCalls: number; visualLimit: number }, source: TextSource): Promise<Writer> {
   const opened = await openTextProvider(source, workspace, instructions, "v6-system-prompt.md");
   const claude = opened.provider;
   let visualUsd = 0;
@@ -103,7 +103,7 @@ async function openWriter(workspace: string, instructions: string, budget: { cal
  * Imagens só pelo Codex da conta ChatGPT do computador (sem API paga). Sem Codex com geração de imagem
  * disponível, cada imagem vira a composição gráfica gratuita (SVG) e o motivo fica registrado.
  */
-async function resolveImageEngine(workspace: string): Promise<{ engine: ImageEngine; codex?: LocalCodex; thread?: string; note?: string }> {
+export async function resolveImageEngine(workspace: string): Promise<{ engine: ImageEngine; codex?: LocalCodex; thread?: string; note?: string }> {
   try {
     const codex = await LocalCodex.connect(workspace, () => {}, 20 * 60_000);
     const status = await codex.status();
@@ -245,7 +245,7 @@ export function regressions(before: ProcessedSite, after: ProcessedSite): string
 }
 
 /** Itens que só uma pessoa avalia: ficam sempre no relatório como revisão humana. */
-const HUMAN_REVIEW = [
+export const HUMAN_REVIEW = [
   "Revisão humana: a primeira tela comunica o negócio e tem hierarquia clara em computador e celular (ver capturas).",
   "Revisão humana: os textos soam naturais e específicos para o estabelecimento; fatos conferidos com o cadastro.",
   "Revisão humana: as imagens combinam com a direção de arte e não sugerem ser fotos reais do local, da equipe ou de clientes.",
@@ -533,7 +533,7 @@ async function produceImages(brief: SiteBrief, request: V6Request, images: Await
   return out;
 }
 
-interface VisualStageInput {
+export interface VisualStageInput {
   rounds: number; checked: Audit; code: SiteCode; final: ProcessedSite; writer: Writer; guide: V6Guide; business: V6Business; brief: SiteBrief; assets: Assets; adjust: Adjustments;
   progress: V6Progress; run: (code: SiteCode) => ProcessedSite; check: (site: ProcessedSite) => Promise<Audit>; checkpoint: () => Promise<void>; passthrough: WeakSet<object>;
   /** Grava no checkpoint uma correção visual aceita (uma pausa logo depois não a perde). */
@@ -545,7 +545,7 @@ interface VisualStageInput {
  * que cria problema técnico é descartada) → nova avaliação com as capturas novas → aceita só se a nota subir.
  * Falha do avaliador (sem visão, limite, resposta genérica) vira `visual_review_unavailable`, nunca nota inventada.
  */
-async function visualStage(input: VisualStageInput): Promise<{ visual: VisualQa; accepted?: { code: SiteCode; final: ProcessedSite; checked: Audit } }> {
+export async function visualStage(input: VisualStageInput): Promise<{ visual: VisualQa; accepted?: { code: SiteCode; final: ProcessedSite; checked: Audit } }> {
   const { rounds, writer, guide, business, brief, progress } = input;
   const visual: VisualQa = { status: "visual_review_unavailable", target: VISUAL_TARGET, initial: null, final: null, rounds: 0, criteria: [], problems: [], fixes: [], history: [], reason: null };
   if (!rounds) return { visual: { ...visual, status: "disabled", reason: "SELLORA_DEMO_VISUAL_REVIEW_ROUNDS=0" } };
@@ -619,9 +619,10 @@ async function visualStage(input: VisualStageInput): Promise<{ visual: VisualQa;
   return { visual, ...(changed ? { accepted: { code: current.code, final: current.final, checked: current.checked } } : {}) };
 }
 
-async function audit(final: ProcessedSite, brief: SiteBrief, assets: Assets, history: { headline: string; texts: string[] }[], workspace: string, progress: V6Progress, business: V6Business) {
+/** `confirmed`: fatos confirmados pelo administrador (V7), que o QA não trata como inventados. */
+export async function audit(final: ProcessedSite, brief: SiteBrief, assets: Assets, history: { headline: string; texts: string[] }[], workspace: string, progress: V6Progress, business: V6Business, confirmed: string[] = []) {
   progress.phase("Etapa 7: validação estrutural (HTML, links, arquivos, textos e contraste)");
-  const fixed = staticQa(final, brief, assets.map((asset) => asset.path), history, business);
+  const fixed = staticQa(final, brief, assets.map((asset) => asset.path), history, { ...business, confirmed });
   const dir = path.join(workspace, `qa-${Date.now()}`);
   await mkdir(path.join(dir, "assets"), { recursive: true });
   for (const page of final.pages) await writeFile(path.join(dir, page.file), page.html);

@@ -26,6 +26,8 @@ await cp("public", path.join(target, "public"), { recursive: true });
 await cp(".agents/skills/unique-site-designer", path.join(target, ".agents/skills/unique-site-designer"), { recursive: true });
 // Guia de criação lido pelo gerador V6 a cada demo (src/lib/demos/v6/prompts.ts).
 await cp(".agents/skills/demo-generator-v6", path.join(target, ".agents/skills/demo-generator-v6"), { recursive: true });
+// Biblioteca de templates do motor V7 (src/lib/demos/v7/library.ts): manifestos, código, amostras licenciadas e prévias.
+await cp("template-library", path.join(target, "template-library"), { recursive: true });
 // Launcher e adaptador da Cloud 3D (o Claw3D em si não é empacotado; ver docs/CLAW3D_INTEGRATION.md).
 await cp("integrations/claw3d", path.join(target, "integrations/claw3d"), { recursive: true, filter: (source) => !source.endsWith(".test.ts") });
 const unexpected = (await readdir(target)).filter((name) => [".sellora-data", "test-results", "release", "src"].includes(name));

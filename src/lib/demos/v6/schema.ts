@@ -123,7 +123,7 @@ export const siteFileSchema = z.object({
 export type SiteFile = z.infer<typeof siteFileSchema>;
 
 export const siteImageSchema = z.object({
-  id: assetIdSchema, path: siteFileSchema.shape.path, source: z.enum(["codex", "gemini", "fallback"]) /* "gemini": só leitura de registros antigos */, sha256: z.string().regex(/^[a-f0-9]{64}$/), alt: text(200),
+  id: assetIdSchema, path: siteFileSchema.shape.path, source: z.enum(["codex", "gemini", "fallback", "sample"]) /* "gemini": só leitura de registros antigos; "sample": amostra licenciada de template V7 */, sha256: z.string().regex(/^[a-f0-9]{64}$/), alt: text(200),
 }).strict();
 
 const issueList = z.array(z.string().max(300)).max(30);
@@ -196,9 +196,17 @@ export const siteRefSchema = z.object({
   generator: z.literal("v6"),
   title: text(120),
   createdAt: z.iso.datetime({ offset: true }),
-  files: z.array(siteFileSchema).min(2).max(12),
-  images: z.array(siteImageSchema).max(4),
+  files: z.array(siteFileSchema).min(2).max(20),
+  images: z.array(siteImageSchema).max(12),
   preview: z.boolean(),
+  /**
+   * Motor V7: o site foi montado a partir de um template da biblioteca (o armazenamento continua no formato V6,
+   * por isso `generator` segue "v6": prévia, ZIP e publicação funcionam igual). Ausente nos sites V6.
+   */
+  template: z.object({
+    engine: z.literal("v7"), id: z.string().regex(/^[a-z][a-z0-9-]{2,40}$/), version: z.string().regex(/^\d+\.\d+\.\d+$/), name: text(80),
+    palette: z.string().max(40), fonts: z.string().max(40), copy: z.enum(["padrao", "ia"]), forced: z.boolean(),
+  }).strict().optional(),
   summary: z.object({
     headline: text(200),
     texts: z.array(z.string().max(600)).max(24),

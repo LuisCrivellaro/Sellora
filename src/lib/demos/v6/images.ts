@@ -2,7 +2,8 @@ import { sha256 } from "./store";
 import type { ImageSpec, SiteBrief } from "./schema";
 
 export type ImageEngine = "codex" | "fallback";
-export interface SiteAsset { id: string; path: string; data: Buffer; source: ImageEngine; alt: string; width: number; height: number; error?: string }
+/** `sample`: foto de amostra licenciada de um template V7 (usada quando o orçamento de imagens do Codex acaba). */
+export interface SiteAsset { id: string; path: string; data: Buffer; source: ImageEngine | "sample"; alt: string; width: number; height: number; error?: string }
 
 export const aspectRatio = (aspect: string) => { const [w, h] = aspect.split(":").map(Number); return w / h; };
 

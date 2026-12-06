@@ -110,7 +110,7 @@ export interface DemoGenerationJob {
   businessKey: string;
   textProvider?: DemoTextProvider;
   imageProvider?: StoredImageProvider;
-  generator?: "v5" | "v6";
+  generator?: "v5" | "v6" | "v7";
   leadId?: string;
   /** Linha do tempo real das etapas (horário ISO + descrição), base para acompanhar o agente. */
   events?: { at: string; phase: string }[];
