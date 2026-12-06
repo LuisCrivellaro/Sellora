@@ -1,0 +1,78 @@
+{
+  "id": "modern-minimal",
+  "name": "Modern Minimal",
+  "version": "1.0.0",
+  "engine": "v7",
+  "status": "review",
+  "segments": ["hamburgueria"],
+  "styles": ["minimalista", "moderno", "fotografico"],
+  "description": "Hamburgueria contemporânea em grade: fundo claro, uma única família tipográfica em pesos fortes, cantos arredondados, laranja como único acento e fotos claras em blocos. Organizada, leve e muito legível no celular.",
+  "concept": "A primeira tela é uma grade de blocos, como um painel bem arrumado: o nome num bloco grande, a foto em outro, uma frase curta num bloco laranja e uma segunda foto. O resto da página segue o mesmo ritmo, com muito respiro e nada sobrando.",
+  "fit": {
+    "priceTiers": ["popular", "medio", "premium"],
+    "keywords": ["lab", "studio", "co", "club", "box", "one", "fresh", "green", "garden", "bun", "bowl", "hub", "spot", "point", "now", "go", "smart", "urban", "minimal"],
+    "goodFor": "Hamburguerias novas e contemporâneas, delivery organizado, opções leves ou vegetarianas, público jovem adulto, nomes curtos e modernos.",
+    "avoidFor": "Casas tradicionais de bairro, propostas rústicas, retrô ou muito noturnas."
+  },
+  "hero": "grade",
+  "heroComposition": "Grade de blocos com cantos arredondados: bloco grande claro com o nome, a linha e as ações; foto 4:5 alta à direita; bloco laranja com uma frase curta; bloco com a segunda foto quadrada.",
+  "signatureMoment": "A grade de blocos da primeira tela, com o laranja aparecendo num só bloco: parece um painel de app bem resolvido.",
+  "mobileComposition": "Blocos empilhados: nome, frase e ação em largura total; depois a foto e o bloco laranja lado a lado com a segunda foto.",
+  "imageStyle": "Fotografia clara e fresca: luz de dia, fundo neutro ou desfocado, cores vivas dos ingredientes, foco no lanche, sem sombras pesadas.",
+  "motion": "moderada",
+  "motionPlan": "Blocos da grade entrando em sequência com leve escala, revelações curtas ao rolar e linhas do cardápio deslizando no hover.",
+  "tone": "claro, direto, contemporâneo, sem exagero",
+  "sections": [
+    { "id": "inicio", "function": "hero", "label": "Abertura", "required": true, "requires": [], "image": "hero" },
+    { "id": "ingredientes", "function": "apresentacao", "label": "Ingredientes", "required": true, "requires": [], "image": "garden" },
+    { "id": "cardapio", "function": "oferta", "label": "Cardápio", "required": false, "requires": ["menu"], "image": "melt" },
+    { "id": "contato", "function": "contato", "label": "Contato", "required": true, "requires": [], "image": null }
+  ],
+  "slots": [
+    { "key": "headline", "label": "Linha do título (h1)", "max": 50, "default": "Hambúrguer bem feito em {city}", "guidance": "Linha abaixo do nome da casa: o que é e onde fica." },
+    { "key": "subheadline", "label": "Frase de abertura", "max": 160, "default": "Pão macio, carne no ponto, queijo derretido e ingredientes frescos. Escolha o seu e peça pelo WhatsApp.", "defaultNoPhone": "Pão macio, carne no ponto, queijo derretido e ingredientes frescos. Escolha o seu e venha buscar.", "guidance": "Uma ou duas frases concretas e curtas." },
+    { "key": "ctaPrimary", "label": "Botão principal", "max": 28, "default": "Pedir pelo WhatsApp", "defaultNoPhone": "Ver como chegar", "guidance": "Verbo + objeto." },
+    { "key": "ctaSecondary", "label": "Botão secundário", "max": 28, "default": "Ver o cardápio", "guidance": "Leva ao cardápio ou aos ingredientes." },
+    { "key": "tile", "label": "Frase do bloco laranja", "max": 70, "default": "Pão, carne e queijo. O resto é escolha sua.", "guidance": "Frase curta e concreta para o bloco de destaque, sem fato inventado." },
+    { "key": "introTitle", "label": "Título dos ingredientes", "max": 60, "default": "Poucos ingredientes, cada um no lugar", "guidance": "Título sobre a montagem do lanche." },
+    { "key": "intro", "label": "Texto dos ingredientes", "max": 260, "default": "Um bom hambúrguer não precisa de muita coisa: pão que segura, carne no ponto, queijo derretido e folhas frescas para equilibrar. Em {city}, para pedir no almoço ou à noite.", "guidance": "Duas frases sobre a montagem genérica da categoria." },
+    { "key": "partA", "label": "Ingrediente 1", "max": 40, "default": "Pão macio e tostado", "guidance": "Ingrediente genérico, curto." },
+    { "key": "partB", "label": "Ingrediente 2", "max": 40, "default": "Carne no ponto", "guidance": "Ingrediente genérico, curto." },
+    { "key": "partC", "label": "Ingrediente 3", "max": 40, "default": "Queijo derretido", "guidance": "Ingrediente genérico, curto." },
+    { "key": "partD", "label": "Ingrediente 4", "max": 40, "default": "Folhas e tomate frescos", "guidance": "Ingrediente genérico, curto." },
+    { "key": "menuTitle", "label": "Título do cardápio", "max": 40, "default": "Cardápio", "guidance": "Título curto do cardápio." },
+    { "key": "closingTitle", "label": "Título do contato", "max": 50, "default": "Pronto para pedir?", "guidance": "Chamada final curta." },
+    { "key": "closingText", "label": "Texto do contato", "max": 200, "default": "Mande uma mensagem no WhatsApp para pedir ou tirar dúvidas. O mapa mostra onde estamos.", "defaultNoPhone": "Passe aqui para pedir no balcão. O mapa mostra onde estamos.", "guidance": "Como pedir ou chegar, sem inventar entrega, taxa ou horário." },
+    { "key": "message", "label": "Mensagem ao dono", "max": 400, "default": "Olá! Montei uma demonstração não oficial de site para a {name}, com um visual limpo e moderno. Nada foi publicado. Posso te mandar o link para você ver?", "guidance": "Mensagem curta ao dono: demonstração não oficial, nada publicado, termina com pergunta." }
+  ],
+  "images": [
+    { "id": "hero", "role": "hambúrguer em destaque na grade", "aspect": "4:5", "priority": 1, "presence": "sem-pessoas", "subject": "hambúrguer com folhas, tomate e molho, fundo claro desfocado", "light": "luz de dia suave", "framing": "close frontal, 85 mm", "alt": "Hambúrguer com rúcula, tomate e molho sobre fundo claro", "sample": "sample/hero.webp", "sampleSource": "https://images.unsplash.com/photo-1520072959219-c595dc870360" },
+    { "id": "bun", "role": "segundo lanche na grade", "aspect": "1:1", "priority": 2, "presence": "sem-pessoas", "subject": "hambúrguer com queijo, alface e tomate sobre tábua clara com ervas", "light": "luz de dia", "framing": "de cima em 45 graus", "alt": "Hambúrguer com queijo, alface e tomate sobre tábua clara", "sample": "sample/bun.webp", "sampleSource": "https://images.unsplash.com/photo-1508737027454-e6454ef45afd" },
+    { "id": "garden", "role": "lanche com folhas e batata", "aspect": "4:5", "priority": 3, "presence": "sem-pessoas", "subject": "hambúrguer com folhas e batata frita, cores vivas", "light": "luz de dia", "framing": "plano fechado lateral", "alt": "Hambúrguer com folhas frescas ao lado de batata frita", "sample": "sample/garden.webp", "sampleSource": "https://images.unsplash.com/photo-1512152272829-e3139592d56f" },
+    { "id": "melt", "role": "lanche com queijo derretendo ao lado do cardápio", "aspect": "1:1", "priority": 4, "presence": "sem-pessoas", "subject": "hambúrguer com presunto e queijo derretendo", "light": "luz quente lateral", "framing": "close frontal", "alt": "Hambúrguer com queijo derretendo", "sample": "sample/melt.webp", "sampleSource": "https://images.unsplash.com/photo-1565299507177-b0ac66763828" }
+  ],
+  "palettes": [
+    { "id": "laranja", "label": "Claro e laranja", "colors": { "bg": "#f5f4f0", "surface": "#ffffff", "ink": "#141414", "muted": "#55554f", "accent": "#c2410c", "accentInk": "#ffffff", "line": "#e2e0d9" } },
+    { "id": "verde", "label": "Claro e verde", "colors": { "bg": "#f3f5f0", "surface": "#ffffff", "ink": "#121612", "muted": "#4f574f", "accent": "#2f6b2a", "accentInk": "#ffffff", "line": "#dde2d8" } },
+    { "id": "noite", "label": "Escuro e laranja", "colors": { "bg": "#121212", "surface": "#1c1c1c", "ink": "#f4f2ee", "muted": "#b3b0a8", "accent": "#ff7a3d", "accentInk": "#121212", "line": "#2e2e2e" } }
+  ],
+  "fonts": [
+    { "id": "schibsted", "display": "Schibsted Grotesk", "displayCategory": "sem-serifa", "displayWeights": [700, 800], "displayItalic": false, "body": "Schibsted Grotesk", "bodyWeights": [400, 500] },
+    { "id": "manrope", "display": "Manrope", "displayCategory": "sem-serifa", "displayWeights": [700, 800], "displayItalic": false, "body": "Manrope", "bodyWeights": [400, 500] }
+  ],
+  "components": ["grade-de-blocos", "bloco-de-destaque", "lista-de-ingredientes", "cardapio-em-tabela", "contato-em-blocos"],
+  "dependencies": ["Google Fonts (Schibsted Grotesk ou Manrope, uma família)"],
+  "license": {
+    "category": "C",
+    "code": "Código original da Sellora (HTML, CSS e JS escritos para a biblioteca V7).",
+    "origin": "Implementação original inspirada no princípio de bento grid de interfaces contemporâneas; nenhum código ou layout copiado.",
+    "fonts": "Schibsted Grotesk e Manrope: SIL Open Font License 1.1 (Google Fonts).",
+    "images": "Amostras da Unsplash (Unsplash License: uso comercial livre, sem atribuição obrigatória; proibido vender a foto sem alteração ou montar serviço concorrente). Usadas só como prévia e alternativa; a demo usa imagens do Codex quando disponível.",
+    "icons": "Nenhum ícone de biblioteca.",
+    "notes": "Categoria C = implementação própria a partir de princípios visuais. Uso comercial e reutilização em vários clientes liberados."
+  },
+  "quality": { "score": null, "reviewer": null, "reviewedAt": null, "notes": "Aguardando avaliação humana do proprietário." },
+  "changelog": [
+    { "version": "1.0.0", "date": "2026-12-06", "notes": "Primeira versão na biblioteca V7." }
+  ]
+}

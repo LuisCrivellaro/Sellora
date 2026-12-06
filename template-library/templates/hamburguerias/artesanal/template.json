@@ -1,0 +1,85 @@
+{
+  "id": "artesanal",
+  "name": "Artesanal",
+  "version": "1.0.0",
+  "engine": "v7",
+  "status": "review",
+  "segments": ["hamburgueria"],
+  "styles": ["artesanal", "organico", "editorial"],
+  "description": "Hamburgueria artesanal de bairro: papel kraft, terracota, serifa de cartaz antigo, colunas assimétricas e fotos de mesa compartilhada. Calorosa, honesta e com cara de casa feita à mão.",
+  "concept": "A página é montada como um caderno de receitas aberto sobre a mesa: título em serifa com sublinhado desenhado à mão, fotos em colunas desencontradas, etiqueta de papel com os ingredientes e o cardápio escrito como lista de mercado.",
+  "fit": {
+    "priceTiers": ["medio", "premium"],
+    "keywords": ["artesanal", "caseiro", "casa", "quintal", "bairro", "vila", "rancho", "fazenda", "brasa", "fogo", "lenha", "smoke", "defumado", "boteco", "empório", "emporio", "raiz", "família", "familia", "dona", "seu"],
+    "goodFor": "Hamburguerias artesanais de bairro, casas com clima de quintal ou empório, público adulto e famílias, foco em comer no salão e dividir porções.",
+    "avoidFor": "Delivery de alto volume, propostas futuristas, marcas muito jovens e urbanas."
+  },
+  "hero": "colunas",
+  "heroComposition": "Duas colunas desencontradas: à esquerda o nome em serifa grande com sublinhado desenhado e a etiqueta de ingredientes; à direita a foto 4:5 do hambúrguer, mais alta, com uma segunda foto pequena de batata sobreposta no canto.",
+  "signatureMoment": "O sublinhado desenhado à mão crescendo sob o nome e a etiqueta de papel com os ingredientes: parece anotação no caderno da cozinha.",
+  "mobileComposition": "Nome em serifa grande com o sublinhado, frase e ação em largura total; a foto do hambúrguer logo abaixo, sem a segunda foto sobreposta.",
+  "imageStyle": "Fotografia quente e natural: madeira, tijolo, papel, luz de janela, cores de terra, comida servida em tábua e cestinha, mãos dividindo a mesa.",
+  "motion": "moderada",
+  "motionPlan": "Sublinhado desenhado traço a traço sob o nome, fotos do hero entrando em tempos diferentes e revelações suaves ao rolar; itens do cardápio com marca de lápis no hover.",
+  "tone": "caloroso, próximo, simples, sem rebuscar",
+  "sections": [
+    { "id": "inicio", "function": "hero", "label": "Abertura", "required": true, "requires": [], "image": "hero" },
+    { "id": "preparo", "function": "processo", "label": "Como se faz", "required": true, "requires": [], "image": "classic" },
+    { "id": "cardapio", "function": "oferta", "label": "Cardápio", "required": false, "requires": ["menu"], "image": "basket" },
+    { "id": "mesa", "function": "galeria", "label": "Para dividir", "required": true, "requires": [], "image": "table" },
+    { "id": "casa", "function": "espaco", "label": "A casa", "required": true, "requires": [], "image": "room" },
+    { "id": "contato", "function": "contato", "label": "Contato", "required": true, "requires": [], "image": null }
+  ],
+  "slots": [
+    { "key": "headline", "label": "Linha do título (h1)", "max": 50, "default": "Hambúrguer artesanal em {city}", "guidance": "Linha abaixo do nome da casa: o que é e onde fica." },
+    { "key": "subheadline", "label": "Frase de abertura", "max": 170, "default": "Pão macio, carne moída e moldada na mão, queijo derretido e batata quente. Para comer sem pressa e pedir pelo WhatsApp.", "defaultNoPhone": "Pão macio, carne moída e moldada na mão, queijo derretido e batata quente. Para comer sem pressa, aqui na casa.", "guidance": "Uma ou duas frases concretas sobre o hambúrguer artesanal (genérico da categoria)." },
+    { "key": "ctaPrimary", "label": "Botão principal", "max": 28, "default": "Pedir pelo WhatsApp", "defaultNoPhone": "Ver como chegar", "guidance": "Verbo + objeto." },
+    { "key": "ctaSecondary", "label": "Botão secundário", "max": 28, "default": "Ver o cardápio", "guidance": "Leva ao cardápio ou ao preparo." },
+    { "key": "tag", "label": "Etiqueta de ingredientes", "max": 40, "default": "Pão, carne, queijo e brasa", "guidance": "Até quatro ingredientes genéricos da categoria, separados por vírgula." },
+    { "key": "processTitle", "label": "Título do preparo", "max": 60, "default": "Moldado na mão, montado na hora", "guidance": "Título sobre como um hambúrguer artesanal é feito, sem afirmar receita própria." },
+    { "key": "processText", "label": "Texto do preparo", "max": 320, "default": "Hambúrguer artesanal começa pela carne moída e moldada em disco, sem prensa de fábrica. Vai à chapa ou à grelha no ponto pedido, recebe o queijo ainda quente e é montado só na hora de servir, com pão tostado e folhas frescas.", "guidance": "Três frases sobre o método genérico da categoria." },
+    { "key": "noteA", "label": "Nota 1", "max": 60, "default": "Carne moldada na mão", "guidance": "Anotação curta sobre o preparo genérico." },
+    { "key": "noteB", "label": "Nota 2", "max": 60, "default": "Ponto da carne a pedido", "guidance": "Anotação curta sobre o preparo genérico." },
+    { "key": "noteC", "label": "Nota 3", "max": 60, "default": "Montagem na hora de servir", "guidance": "Anotação curta sobre o preparo genérico." },
+    { "key": "menuTitle", "label": "Título do cardápio", "max": 40, "default": "O que tem na casa", "guidance": "Título curto do cardápio." },
+    { "key": "tableTitle", "label": "Título da mesa", "max": 60, "default": "Hambúrguer bom é para dividir a mesa", "guidance": "Título sobre comer junto." },
+    { "key": "tableText", "label": "Texto da mesa", "max": 220, "default": "Uma porção de batata no meio, cada um com o seu lanche e a conversa indo longe. As fotos são ilustrativas: as da casa entram no lugar.", "guidance": "Uma ou duas frases sobre dividir a mesa, sem inventar porções ou combos." },
+    { "key": "roomTitle", "label": "Título da casa", "max": 50, "default": "Uma casa para voltar", "guidance": "Título sobre o salão, sem inventar decoração." },
+    { "key": "roomText", "label": "Texto da casa", "max": 220, "default": "Mesa de madeira, luz de fim de tarde e lugar para chegar com os amigos ou com a família em {city}.", "guidance": "Uma ou duas frases sobre o clima da casa, sem afirmar estrutura, capacidade ou música." },
+    { "key": "closingTitle", "label": "Título do contato", "max": 50, "default": "Venha com fome", "guidance": "Chamada final curta." },
+    { "key": "closingText", "label": "Texto do contato", "max": 200, "default": "Chame no WhatsApp para pedir ou perguntar o que sai hoje. O mapa mostra o caminho até a casa.", "defaultNoPhone": "Passe aqui para pedir no balcão e escolher sua mesa. O mapa mostra o caminho até a casa.", "guidance": "Como pedir ou chegar, sem inventar entrega, taxa ou horário." },
+    { "key": "message", "label": "Mensagem ao dono", "max": 400, "default": "Olá! Montei uma demonstração não oficial de site para a {name}, com uma cara de hamburgueria artesanal de bairro. Nada foi publicado. Posso te mandar o link para você ver?", "guidance": "Mensagem curta ao dono: demonstração não oficial, nada publicado, termina com pergunta." }
+  ],
+  "images": [
+    { "id": "hero", "role": "hambúrguer artesanal no hero", "aspect": "4:5", "priority": 1, "presence": "sem-pessoas", "subject": "hambúrguer artesanal com queijo, molho e folhas sobre tábua, parede de tijolo ao fundo", "light": "luz natural lateral, quente", "framing": "plano médio na altura do lanche", "alt": "Hambúrguer artesanal com queijo, molho e folhas, parede de tijolo ao fundo", "sample": "sample/hero.webp", "sampleSource": "https://images.unsplash.com/photo-1513185158878-8d8c2a2a3da3" },
+    { "id": "classic", "role": "detalhe do preparo", "aspect": "4:5", "priority": 2, "presence": "sem-pessoas", "subject": "hambúrguer duplo com queijo e molho, corte lateral", "light": "luz quente lateral", "framing": "close lateral", "alt": "Hambúrguer duplo com queijo, molho e picles", "sample": "sample/classic.webp", "sampleSource": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd" },
+    { "id": "basket", "role": "lanche servido ao lado do cardápio", "aspect": "1:1", "priority": 3, "presence": "sem-pessoas", "subject": "hambúrguer sobre tábua com cestinha de batata", "light": "luz de recorte sobre fundo escuro", "framing": "plano médio", "alt": "Hambúrguer sobre tábua com cestinha de batata ao fundo", "sample": "sample/basket.webp", "sampleSource": "https://images.unsplash.com/photo-1551782450-a2132b4ba21d" },
+    { "id": "table", "role": "mesa compartilhada vista de cima", "aspect": "16:9", "priority": 4, "presence": "maos", "subject": "mesa vista de cima com pratos de hambúrguer e batata e mãos dividindo", "light": "luz natural de dia", "framing": "de cima, 90 graus", "alt": "Mesa vista de cima com pratos de hambúrguer e batata", "sample": "sample/table.webp", "sampleSource": "https://images.unsplash.com/photo-1466978913421-dad2ebd01d17" },
+    { "id": "room", "role": "salão da casa", "aspect": "3:2", "priority": 5, "presence": "figurantes", "subject": "salão com mesas de madeira, pé-direito alto e luz natural", "light": "luz de janela", "framing": "plano aberto", "alt": "Salão com mesas de madeira e luz natural", "sample": "sample/room.webp", "sampleSource": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5" },
+    { "id": "side", "role": "batata em copo de metal", "aspect": "4:5", "priority": 6, "presence": "sem-pessoas", "subject": "batata rústica num copo de metal com papel", "light": "luz quente sobre fundo escuro", "framing": "plano fechado vertical", "alt": "Batata rústica num copo de metal", "sample": "sample/side.webp", "sampleSource": "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5" }
+  ],
+  "palettes": [
+    { "id": "kraft", "label": "Kraft e terracota", "colors": { "bg": "#efe5d3", "surface": "#f8f1e4", "ink": "#2a211b", "muted": "#5c4c3f", "accent": "#9a3e21", "accentInk": "#fbf4e8", "line": "#d6c4a7" } },
+    { "id": "oliva", "label": "Kraft e verde oliva", "colors": { "bg": "#ece6d4", "surface": "#f7f2e4", "ink": "#24251c", "muted": "#545443", "accent": "#4b5a26", "accentInk": "#f8f4e6", "line": "#d3cbb0" } },
+    { "id": "carvao", "label": "Carvão e brasa", "colors": { "bg": "#1f1a16", "surface": "#29231e", "ink": "#f1e7d6", "muted": "#c4b39d", "accent": "#e3895a", "accentInk": "#1f1a16", "line": "#40362d" } }
+  ],
+  "fonts": [
+    { "id": "gloock-instrument", "display": "Gloock", "displayCategory": "serifa", "displayWeights": [400], "displayItalic": false, "body": "Instrument Sans", "bodyWeights": [400, 600] },
+    { "id": "fraunces-publicsans", "display": "Fraunces", "displayCategory": "serifa", "displayWeights": [500, 700], "displayItalic": true, "body": "Public Sans", "bodyWeights": [400, 600] }
+  ],
+  "components": ["colunas-desencontradas", "sublinhado-desenhado", "etiqueta-de-papel", "notas-de-preparo", "cardapio-lista", "mesa-panoramica", "contato-em-cartao"],
+  "dependencies": ["Google Fonts (Gloock/Fraunces + Instrument Sans/Public Sans)"],
+  "license": {
+    "category": "C",
+    "code": "Código original da Sellora (HTML, CSS e JS escritos para a biblioteca V7).",
+    "origin": "Implementação original inspirada em princípios editoriais de cadernos de receita e cardápios de empório; nenhum código ou layout copiado.",
+    "fonts": "Gloock, Fraunces, Instrument Sans e Public Sans: SIL Open Font License 1.1 (Google Fonts).",
+    "images": "Amostras da Unsplash (Unsplash License: uso comercial livre, sem atribuição obrigatória; proibido vender a foto sem alteração ou montar serviço concorrente). Usadas só como prévia e alternativa; a demo usa imagens do Codex quando disponível.",
+    "icons": "Sublinhado em SVG inline próprio.",
+    "notes": "Categoria C = implementação própria a partir de princípios visuais. Uso comercial e reutilização em vários clientes liberados."
+  },
+  "quality": { "score": null, "reviewer": null, "reviewedAt": null, "notes": "Aguardando avaliação humana do proprietário." },
+  "changelog": [
+    { "version": "1.0.0", "date": "2026-12-06", "notes": "Primeira versão na biblioteca V7." }
+  ]
+}

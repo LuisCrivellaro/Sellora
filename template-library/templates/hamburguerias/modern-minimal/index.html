@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ business.name }} · Hamburgueria em {{ business.city }}</title>
+<meta name="description" content="{{ copy.subheadline }}">
+<meta property="og:title" content="{{ business.name }} · Hamburgueria em {{ business.city }}">
+<meta property="og:description" content="{{ copy.subheadline }}">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="{{ palette.bg }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{ fonts.href }}">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topo">
+  <div class="topo-in">
+    <a class="marca" href="#inicio"><span class="marca-ponto" aria-hidden="true"></span>{{ business.name }}</a>
+    <button class="menu-botao" type="button" aria-expanded="false" aria-controls="menu-principal">Menu</button>
+    <nav id="menu-principal" class="nav" aria-label="Seções">
+      <a href="#ingredientes">Ingredientes</a>
+      <!--@if show.cardapio--><a href="#cardapio">Cardápio</a><!--@endif-->
+      <a href="#contato">Contato</a>
+      <!--@if has.phone--><a class="nav-acao" href="{{WHATSAPP_LINK}}" target="_blank" rel="noopener">{{ copy.ctaPrimary }}</a><!--@else--><a class="nav-acao" href="{{MAPS_LINK}}" target="_blank" rel="noopener">Ver como chegar</a><!--@endif-->
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section id="inicio" class="hero">
+    <div class="container grade">
+      <div class="bloco bloco-titulo">
+        <h1><span class="hero-nome">{{ business.name }}</span> <span class="hero-linha">{{ copy.headline }}</span></h1>
+        <p class="hero-frase">{{ copy.subheadline }}</p>
+        <div class="acoes">
+          <!--@if has.phone--><a class="botao botao-cheio" href="{{WHATSAPP_LINK}}" target="_blank" rel="noopener">{{ copy.ctaPrimary }}</a><!--@else--><a class="botao botao-cheio" href="{{MAPS_LINK}}" target="_blank" rel="noopener">Ver como chegar</a><!--@endif-->
+          <!--@if show.cardapio--><a class="botao botao-suave" href="#cardapio">{{ copy.ctaSecondary }}</a><!--@else--><a class="botao botao-suave" href="#ingredientes">Ver ingredientes</a><!--@endif-->
+        </div>
+      </div>
+      <figure class="bloco bloco-foto">
+        <img src="{{ images.hero.src }}" alt="{{ images.hero.alt }}" width="{{ images.hero.width }}" height="{{ images.hero.height }}" fetchpriority="high">
+      </figure>
+      <div class="bloco bloco-destaque">
+        <p>{{ copy.tile }}</p>
+        <p class="destaque-local">{{ business.place }}</p>
+      </div>
+      <figure class="bloco bloco-foto-b">
+        <img src="{{ images.bun.src }}" alt="{{ images.bun.alt }}" width="{{ images.bun.width }}" height="{{ images.bun.height }}" decoding="async">
+      </figure>
+    </div>
+  </section>
+
+  <section id="ingredientes" class="ingredientes">
+    <div class="container ingredientes-grade">
+      <div class="ingredientes-texto revelar">
+        <h2>{{ copy.introTitle }}</h2>
+        <p>{{ copy.intro }}</p>
+        <ul class="partes">
+          <li>{{ copy.partA }}</li>
+          <li>{{ copy.partB }}</li>
+          <li>{{ copy.partC }}</li>
+          <li>{{ copy.partD }}</li>
+        </ul>
+      </div>
+      <figure class="ingredientes-foto revelar">
+        <img src="{{ images.garden.src }}" alt="{{ images.garden.alt }}" width="{{ images.garden.width }}" height="{{ images.garden.height }}" loading="lazy" decoding="async">
+      </figure>
+    </div>
+  </section>
+
+  <!--@if show.cardapio-->
+  <section id="cardapio" class="cardapio">
+    <div class="container cardapio-grade">
+      <figure class="cardapio-foto revelar">
+        <img src="{{ images.melt.src }}" alt="{{ images.melt.alt }}" width="{{ images.melt.width }}" height="{{ images.melt.height }}" loading="lazy" decoding="async">
+      </figure>
+      <div class="cardapio-lista">
+        <h2 class="revelar">{{ copy.menuTitle }}</h2>
+        <!--@if menu.example--><p class="aviso-exemplo revelar">{{ menu.exampleNote }}</p><!--@endif-->
+        <ul class="itens">
+          <!--@each menu.items as item-->
+          <li class="item revelar">
+            <div class="item-topo">
+              <h3>{{ item.name }}</h3>
+              <!--@if item.price--><p class="item-preco">{{ item.price }}</p><!--@endif-->
+            </div>
+            <!--@if item.description--><p class="item-desc">{{ item.description }}</p><!--@endif-->
+          </li>
+          <!--@endeach-->
+        </ul>
+      </div>
+    </div>
+  </section>
+  <!--@endif-->
+
+  <section id="contato" class="contato">
+    <div class="container contato-grade">
+      <div class="bloco contato-chamada revelar">
+        <h2>{{ copy.closingTitle }}</h2>
+        <p>{{ copy.closingText }}</p>
+        <div class="acoes">
+          <!--@if has.phone--><a class="botao botao-claro" href="{{WHATSAPP_LINK}}" target="_blank" rel="noopener">{{ copy.ctaPrimary }}</a><!--@endif-->
+          <a class="botao botao-contorno" href="{{MAPS_LINK}}" target="_blank" rel="noopener">Ver como chegar</a>
+        </div>
+      </div>
+      <dl class="bloco dados revelar">
+        <div><dt>Endereço</dt><dd><!--@if has.address-->{{ business.address }}<!--@else-->{{ business.place }}<!--@endif--></dd></div>
+        <!--@if has.hours--><div><dt>Horários</dt><dd><!--@each hours.lines as line--><span class="linha-horario">{{ line.days }}: {{ line.time }}</span><!--@endeach--></dd></div><!--@endif-->
+        <!--@if has.phone--><div><dt>WhatsApp</dt><dd>{{PHONE_DISPLAY}}</dd></div><!--@endif-->
+        <!--@if has.instagram--><div><dt>Instagram</dt><dd><a class="link-dado" href="{{ instagram.url }}" target="_blank" rel="noopener">{{ instagram.handle }}</a></dd></div><!--@endif-->
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="container rodape-in">
+    <p class="rodape-marca">{{ business.name }}</p>
+    <p>{{ business.city }}, {{ business.uf }} · {{ year }}</p>
+  </div>
+</footer>
+</body>
+</html>
