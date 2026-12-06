@@ -26,7 +26,7 @@ Autorizações: implementar, testar, commit e push **somente** na branch `feat/c
 - Rode `npm ci`, `npm run doctor`, `npm test`, `npm run lint`, `npm run typecheck`, `npm run build` e relate o resultado real antes de mudar código. `npm run doctor` sem bloqueios é o esperado (avisos normais: Node ≠ 24, Claude Code/Codex ausentes, sem `.env.local`). `npm run test:e2e` precisa do Edge instalado (no macOS: `SELLORA_E2E_CHANNEL=chrome`); nunca baixe navegadores sem autorização.
 
 ## 3. O que fazer agora
-**"Site final do cliente" está concluído no macOS (2026-12-06)**: publicar o site contratado sem contratar hospedagem, com versões guardadas dentro do Sellora (da demo V6 ou de um ZIP), checklist, aprovação do cliente, ZIP para subir no host e conferência do endereço publicado. Desenho em `docs/DECISIONS.md` (2026-12-06), uso no README ("Site final do cliente"), evidências em `docs/AI_HANDOFF.md` (entrada "Concluída — Site final do cliente"): lint, typecheck, 531 unitários (6 pulados), `npm run build` sem avisos e `npm run test:e2e` 37/37 no Chrome. Está em "## Próxima atualização" do CHANGELOG; entra no app instalado só com um novo `npm run release` (exige autorização).
+**"Site final do cliente" está concluído no macOS (2026-12-06)**: publicar o site contratado sem contratar hospedagem, com versões guardadas dentro do Sellora (da demo V6 ou de um ZIP), checklist, aprovação do cliente, ZIP para subir no host e conferência do endereço publicado. Desenho em `docs/DECISIONS.md` (2026-12-06), uso no README ("Site final do cliente"), evidências em `docs/AI_HANDOFF.md` (entrada "Concluída — Site final do cliente"): lint, typecheck, 532 unitários (6 pulados), `npm run build` sem avisos e `npm run test:e2e` 38/38 no Chrome (inclui criar a versão pela demo V6 do lead e, em unitário, backup e restauração dos sites finais). Está em "## Próxima atualização" do CHANGELOG; entra no app instalado só com um novo `npm run release` (exige autorização).
 
 Próximo passo, **no Windows com o proprietário**:
 1. `git pull --ff-only origin feat/cloud-3d`, `npm ci`, `npm test`, `npm run test:e2e` (Edge).
@@ -34,7 +34,7 @@ Próximo passo, **no Windows com o proprietário**:
 3. `npm run desktop:verify-security` (a 1.9 + melhorias de 2026-12-05 liberam notificação só na janela principal) e uma notificação real no app.
 4. Fechar versão (`npm run release`) só com autorização.
 
-Não testado e que exige o proprietário: publicar de verdade num host (Cloudflare Pages, Netlify ou hospedagem do cliente) e conferir pelo Sellora; criar versão "da demo" com uma demo V6 real (o caminho está coberto por teste unitário com site V6 gravado em disco, não pela tela).
+Não testado e que exige o proprietário: publicar de verdade num host (Cloudflare Pages, Netlify ou hospedagem do cliente) e conferir pelo Sellora; criar versão "da demo" com uma demo V6 gerada de verdade (o E2E usa uma demo gravada pelo próprio teste).
 
 Depois desta entrega, os outros caminhos continuam à escolha do proprietário:
 - **Validação com dados reais (o proprietário precisa participar):** modo Supabase (credenciais dele), app empacotado no dia a dia, leitor de tela real (NVDA/Narrador) e navegação só por teclado, geração paga pela API da Anthropic (só com autorização e teto).

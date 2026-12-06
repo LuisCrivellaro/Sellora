@@ -2,7 +2,9 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createVersionFromZip, exportVersionZip, getClientSite, readClientSite, readVersionFile, reviewVersion } from "../client-sites/service";
 import { createEmptyDatabase } from "../data/seed";
+import { createZip } from "../demos/v6/zip";
 import { flushLogsForTests, readRecentLogs } from "../logging/logger";
 import {
   backupStatus,
@@ -88,6 +90,34 @@ describe("backups locais", () => {
     expect(await readFile(path.join(dataDir, "sites", "abc", "files", "index.html"), "utf8")).toBe("<h1>demo</h1>");
     expect(await readFile(path.join(dataDir, "jobs", "j1.json"), "utf8")).toBe('{"status":"mais recente"}');
     expect(await restoreBackupFiles(id)).toEqual({ added: 0, unchanged: 1, conflicts: ["jobs/j1.json"] });
+  });
+
+  it("leva o site final do cliente e o restaura íntegro numa pasta de dados sem ele", async () => {
+    const html = "<!doctype html><html lang=\"pt-BR\"><head><title>Padaria Teste</title><link rel=\"stylesheet\" href=\"css/site.css\"></head><body><h1>Padaria</h1></body></html>";
+    const css = "body{color:#222}";
+    const zip = createZip([{ name: "padaria/index.html", data: Buffer.from(html) }, { name: "padaria/css/site.css", data: Buffer.from(css) }]);
+    const { version } = await createVersionFromZip("proj_bk", "demo:local", zip, "padaria.zip");
+    await reviewVersion("proj_bk", "demo:local", version.id, { checklist: { cta: true }, approval: { on: "2026-12-06", evidence: "Teste: aprovação fictícia" }, note: "" });
+
+    const { id } = await createBackup({ kind: "manual", mode: "local", crm: crm() });
+    const manifest = JSON.parse(await readFile(path.join(backupDir, id, "manifest.json"), "utf8"));
+    const paths: string[] = manifest.files.map((f: { path: string }) => f.path);
+    expect(paths).toEqual(expect.arrayContaining([
+      "files/client-sites/proj_bk/site.json",
+      `files/client-sites/proj_bk/versions/${version.id}/index.html`,
+      `files/client-sites/proj_bk/versions/${version.id}/css/site.css`,
+    ]));
+
+    await rm(path.join(dataDir, "client-sites"), { recursive: true });
+    expect(await readClientSite("proj_bk")).toBeNull();
+    const result = await restoreBackupFiles(id);
+    expect(result.conflicts).toEqual([]);
+    // Depois de restaurar, a versão volta com aprovação e os arquivos passam na conferência de hash.
+    const view = await getClientSite("proj_bk", "demo:local");
+    expect(view?.versions).toMatchObject([{ id: version.id, number: 1, approval: { evidence: "Teste: aprovação fictícia" } }]);
+    expect((await readVersionFile("proj_bk", version.id, "index.html"))?.toString()).toBe(html);
+    expect((await readVersionFile("proj_bk", version.id, "css/site.css"))?.toString()).toBe(css);
+    expect((await exportVersionZip("proj_bk", "demo:local", version.id, "Padaria")).fileName).toMatch(/-v1\.zip$/);
   });
 
   it("mantém só os N automáticos mais recentes e preserva os manuais", async () => {
