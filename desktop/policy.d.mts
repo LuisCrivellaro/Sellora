@@ -1,5 +1,6 @@
 export const ALLOWED_PERMISSIONS: Set<string>;
-export function permissionAllowed(permission: string, requestingUrl: string): boolean;
+export const APP_ONLY_PERMISSIONS: Set<string>;
+export function permissionAllowed(permission: string, requestingUrl: string, appOrigin?: string): boolean;
 export function navigationKind(value: string, origin: string): "internal" | "external" | "deny";
 export const USER_CONFIG_KEYS: RegExp;
 export const SECRET_KEYS: RegExp;

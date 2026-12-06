@@ -48,10 +48,16 @@ export async function openPage(page: Page, url: string, heading: string | RegExp
   await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible({ timeout: 60_000 });
 }
 
-/** A página não pode rolar para os lados (regra de layout do projeto). */
+/**
+ * A página não pode rolar para os lados (regra de layout do projeto). Logo depois de `setViewportSize`
+ * o cabeçalho leva um quadro para se reacomodar; por isso a medida é repetida por até 5 s e só falha
+ * se a largura extra continuar.
+ */
 export async function expectNoHorizontalScroll(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, "largura extra que causa rolagem lateral (px)").toBeLessThanOrEqual(0);
+  await expect.poll(
+    () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    { message: "largura extra que causa rolagem lateral (px)", timeout: 5_000 },
+  ).toBeLessThanOrEqual(0);
 }
 
 /** Nome único por teste: evita confundir com os registros fictícios da demonstração. */

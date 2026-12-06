@@ -1,5 +1,5 @@
 import { scoreChecks } from "./scoring";
-import { auditCategories, type AuditCheck, type AuditReport, type CheckStatus, type ComparisonReport, type ComparisonRow } from "./types";
+import { auditCategories, type AuditCheck, type AuditPass, type AuditReport, type CheckStatus, type ComparisonReport, type ComparisonRow } from "./types";
 
 /**
  * Comparação antes/depois (Fase 1B). Recebe os itens de duas medições feitas pelo mesmo motor e decide, item a
@@ -35,6 +35,28 @@ export interface ComparisonSide {
   checks: AuditCheck[];
   /** O navegador leu a página (há passagem de computador ou celular)? */
   measured: boolean;
+  /** Medição bruta do celular, para descartar mudanças de faixa que cabem no ruído de uma medição. */
+  mobile?: AuditPass | null;
+}
+
+/**
+ * Margem de uma medição de laboratório (uma execução de cada lado). Se um item numérico muda de faixa
+ * (ok/atenção/problema) por uma diferença menor que a margem — absoluta ou de 10% —, a mudança não é afirmada.
+ */
+export const NOISE: Record<string, { value: (p: AuditPass) => number | null; min: number; label: string }> = {
+  lcp: { value: (p) => p.timing.lcpMs, min: 300, label: "0,3 s" },
+  cls: { value: (p) => p.timing.cls, min: 0.03, label: "0,03" },
+  weight: { value: (p) => (p.network.requests > 0 ? p.network.bytes : null), min: 50 * 1024, label: "50 KB" },
+};
+
+export function withinNoise(id: string, before: AuditPass | null | undefined, after: AuditPass | null | undefined): boolean {
+  const rule = NOISE[id];
+  if (!rule || !before || !after) return false;
+  const x = rule.value(before);
+  const y = rule.value(after);
+  if (x == null || y == null) return false;
+  const diff = Math.abs(y - x);
+  return diff < rule.min || diff < Math.max(Math.abs(x), Math.abs(y)) * 0.1;
 }
 
 /** Fatos comparativos para a abordagem. Só para itens comparáveis em que a demo foi melhor. */
@@ -87,10 +109,13 @@ export function compareChecks(before: ComparisonSide | null, after: ComparisonSi
     const ref = (right ?? left)!;
     const excluded = NOT_COMPARABLE[id];
     const both = measured(left) && measured(right);
-    const comparable = !excluded && !!before && both;
+    // Mudou de faixa por uma diferença que cabe no ruído de uma medição: não vale como melhora nem piora.
+    const noisy = !excluded && !!before && both && left!.status !== right!.status && withinNoise(id, before.mobile, after.mobile);
+    const comparable = !excluded && !!before && both && !noisy;
     let note: string | null = excluded ?? null;
     if (!excluded && before && !both) note = !measured(left) ? "Não medido no site atual." : "Não medido na demo.";
     if (comparable && CAVEATS[id]) note = CAVEATS[id];
+    if (noisy) note = `Diferença menor que a margem de uma medição (${NOISE[id].label} ou 10%): mudou de faixa por pouco e não conta como melhora nem piora.`;
     const change = comparable ? (RANK[right!.status] > RANK[left!.status] ? "better" : RANK[right!.status] < RANK[left!.status] ? "worse" : "same") : null;
     return {
       id, category: ref.category, label: ref.label,

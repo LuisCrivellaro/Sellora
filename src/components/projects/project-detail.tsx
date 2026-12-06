@@ -17,6 +17,7 @@ import { projectDeadline, projectProgress, projectStatus } from "@/lib/metrics/p
 import type { Project, ProjectStage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Money } from "@/components/ui/money";
+import { ProjectFinalSite } from "@/components/projects/project-final-site";
 import { ProjectSiteSection } from "@/components/projects/project-site";
 import { dashboardProgressColor, dashboardProjectStageColors, dashboardProjectStatusColors } from "@/lib/visualization";
 
@@ -122,6 +123,7 @@ export function ProjectDetail({ project, open, onOpenChange, onEdit }: { project
           ))}
         </dl>
 
+        <ProjectFinalSite key={`final-${project.id}`} project={project} />
         <ProjectSiteSection key={project.id} project={project} />
 
         <section>

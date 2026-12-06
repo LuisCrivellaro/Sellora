@@ -1,19 +1,30 @@
 /**
  * Permissões do navegador que a janela pode usar: copiar texto (mensagens, fatos da auditoria) e tela cheia.
- * Câmera, microfone, localização, notificações, leitura da área de transferência, dispositivos etc. ficam negados.
+ * Câmera, microfone, localização, leitura da área de transferência, dispositivos etc. ficam negados.
  */
 export const ALLOWED_PERMISSIONS = new Set(["clipboard-sanitized-write", "fullscreen"]);
+
+/**
+ * Permissões só da janela principal do Sellora (mesma origem e porta do app), nunca das demos em `/sites/`
+ * e `/demo` (HTML gerado, não confiável) nem do escritório 3D em outra porta. Notificações: avisos urgentes
+ * do sino, opcionais e desligados por padrão (Configurações → Follow-ups e avisos).
+ */
+export const APP_ONLY_PERMISSIONS = new Set(["notifications"]);
 
 /**
  * Só páginas servidas neste computador recebem uma permissão da lista: o próprio app e o escritório
  * 3D do Claw3D (outra porta em 127.0.0.1, em iframe, usa tela cheia). Conteúdo de fora (um iframe
  * externo dentro de uma demo, por exemplo) não recebe nenhuma.
  */
-export function permissionAllowed(permission, requestingUrl) {
-  if (!ALLOWED_PERMISSIONS.has(permission)) return false;
+export function permissionAllowed(permission, requestingUrl, appOrigin) {
+  const appOnly = APP_ONLY_PERMISSIONS.has(permission);
+  if (!ALLOWED_PERMISSIONS.has(permission) && !appOnly) return false;
   try {
     const url = new URL(requestingUrl);
-    return url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost") && !url.username && !url.password;
+    const local = url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost") && !url.username && !url.password;
+    if (!local) return false;
+    if (!appOnly) return true;
+    return !!appOrigin && url.origin === new URL(appOrigin).origin && !/^\/(sites|demo)(\/|$)/.test(url.pathname);
   } catch {
     return false;
   }

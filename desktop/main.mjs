@@ -78,9 +78,9 @@ else {
   });
   app.on("second-instance", () => { const win = BrowserWindow.getAllWindows()[0]; if (win) { win.restore(); win.focus(); } });
   app.whenReady().then(async () => {
-    // Permissões: só as da lista (copiar texto, tela cheia) e só para páginas locais; dispositivos (USB, HID, serial) nunca.
-    session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => callback(permissionAllowed(permission, details?.requestingUrl || wc?.getURL() || "")));
-    session.defaultSession.setPermissionCheckHandler((wc, permission, requestingOrigin) => permissionAllowed(permission, requestingOrigin || wc?.getURL() || ""));
+    // Permissões: só as da lista (copiar texto, tela cheia) e só para páginas locais; notificações só da janela principal; dispositivos (USB, HID, serial) nunca.
+    session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => callback(permissionAllowed(permission, details?.requestingUrl || wc?.getURL() || "", origin)));
+    session.defaultSession.setPermissionCheckHandler((wc, permission, requestingOrigin) => permissionAllowed(permission, requestingOrigin || wc?.getURL() || "", origin));
     session.defaultSession.setDevicePermissionHandler(() => false);
     console.info("[sellora-desktop] iniciando servidor local");
     // Só os nomes das chaves vão ao log, nunca os valores.

@@ -14,6 +14,7 @@ import { useStore } from "@/lib/data/store";
 import { formatDate } from "@/lib/dates";
 import { useDemoQueueItems } from "@/lib/demos/generation-client";
 import { dismissNotice, markNoticesSeen, noticeView, pruneStoredNotices, restoreNotices, snoozeNotice, useNoticeState } from "@/lib/followups/notice-state";
+import { alertNewUrgentNotices, useDesktopAlertPrefs } from "@/lib/followups/desktop-alerts";
 import { buildNotices } from "@/lib/followups/notices";
 import { noticesMuted } from "@/lib/followups/rules";
 import { nextActions } from "@/lib/metrics/home";
@@ -46,6 +47,14 @@ export function NotificationsButton() {
   const view = useMemo(() => (data ? noticeView(data.notices, noticeState, data.now) : null), [data, noticeState]);
   const keys = data?.notices.map((n) => n.key).join("|") ?? "";
   useEffect(() => { if (keys) pruneStoredNotices(keys.split("|")); }, [keys]);
+
+  // Aviso do sistema operacional (opcional, Configurações → Regras de follow-up): só urgentes novos, uma vez cada.
+  const desktopPrefs = useDesktopAlertPrefs();
+  const router = useRouter();
+  useEffect(() => {
+    if (!view || !data || data.muted.muted || !desktopPrefs.enabled) return;
+    alertNewUrgentNotices(view.active, data.notices.map((n) => n.key), (href) => router.push(href));
+  }, [view, data, desktopPrefs.enabled, router]);
 
   const unseen = view?.unseen ?? 0;
   const urgent = view?.urgent ?? 0;

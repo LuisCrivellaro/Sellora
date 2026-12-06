@@ -50,7 +50,7 @@ const DOM_SCRIPT = `(() => {
   const isWa = (h) => /wa\\.me|api\\.whatsapp\\.com|web\\.whatsapp\\.com|whatsapp\\.com\\/send|wa\\.link/.test(h);
   const isMap = (h) => /google\\.[a-z.]+\\/maps|maps\\.google|goo\\.gl\\/maps|maps\\.app\\.goo\\.gl|waze\\.com/.test(h);
   const textOf = (el) => (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim();
-  const ctaWords = /whats|ligar|liga |agend|or[cç]ament|contat|fale|reserv|compr|pe[cç]a|pedid|marcar|consult|chamar|mensagem|cotar|cota[cç]/i;
+  const ctaWords = /whats|ligar|liga |agend|como chegar|tra[cç]ar rota|ver rota|or[cç]ament|contat|fale|reserv|compr|pe[cç]a|pedid|marcar|consult|chamar|mensagem|cotar|cota[cç]/i;
   const cta = [];
   for (const el of document.querySelectorAll('a[href], button, [role="button"], input[type="submit"]')) {
     if (!shown(el)) continue;
