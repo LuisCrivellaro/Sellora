@@ -1,6 +1,6 @@
 # Prompt para a próxima IA (Sellora)
 
-Copie tudo abaixo da linha para a próxima sessão (outra conta ou outro computador). Atualizado em 2026-12-06.
+Copie tudo abaixo da linha para a próxima sessão (outra conta ou outro computador). Atualizado em 2026-12-06 (tarde).
 
 ---
 
@@ -25,10 +25,20 @@ Autorizações: implementar, testar, commit e push **somente** na branch `feat/c
 - Rode `npm ci`, `npm run doctor`, `npm test`, `npm run lint`, `npm run typecheck`, `npm run build` e relate o resultado real antes de mudar código. `npm run doctor` sem bloqueios é o esperado (avisos normais: Node ≠ 24, Claude Code/Codex ausentes, sem `.env.local`). `npm run test:e2e` precisa do Edge instalado (no macOS: `SELLORA_E2E_CHANNEL=chrome`); nunca baixe navegadores sem autorização.
 
 ## 3. O que fazer agora
-Não há fase pendente no plano. Mostre ao proprietário o estado acima em poucas linhas e pergunte qual destes caminhos seguir (ou outro que ele trouxer). Não escolha sozinho os itens marcados como "decisão do proprietário".
-1. **Publicar o site contratado do cliente (decisão do proprietário).** A 2A guarda os dados do site no projeto, mas o projeto não guarda os arquivos do site final e publicar exige autorização. Se ele quiser, desenhe primeiro onde ficam os arquivos e como reaproveitar `src/lib/publishing` (Coolify/GitHub), sem publicar nada de verdade sem pedido.
-2. **Validação com dados reais (o proprietário precisa participar):** modo Supabase (credenciais dele), app empacotado no dia a dia, macOS, leitor de tela real (NVDA/Narrador) e navegação só por teclado, geração paga pela API da Anthropic (só com autorização e teto).
-3. **Manutenção sem decisão nova:** acompanhar Electron 46 (hoje alfa) e electron-builder 27 estável (fecha os achados restantes do `npm audit`); calibrar a Fila do dia quando houver leads reais.
+**Há uma entrega em andamento: "Site final do cliente"** (pedido do proprietário em 2026-12-06: publicar o site contratado sem contratar hospedagem; arquivos guardados como versões dentro do Sellora). Desenho em `docs/DECISIONS.md` (entrada 2026-12-06) e estado exato em `docs/AI_HANDOFF.md` (primeira entrada "EM ANDAMENTO"). O código está commitado na `feat/cloud-3d` com lint, typecheck e unitários passando; falta fechar a verificação. Faça, nesta ordem:
+1. `npm ci` se preciso; `npm run lint`, `npm run typecheck`, `npm test` (esperado: 531 passaram, 6 pulados).
+2. Rode `npx playwright test e2e/client-site.spec.ts` (no macOS com `SELLORA_E2E_CHANNEL=chrome`; no Windows usa o Edge). Corrija o que falhar **no teste ou no app** sem afrouxar o que o teste prova: importar ZIP pela tela, prévia com CSS carregado e link `sobre/`, ZIP baixado igual ao importado, aprovação exigida antes de conferir, evidência curta recusada, endereço `.invalid` dá "não abriu" e o projeto continua sem site no ar, axe sem violações, 390 px sem rolagem lateral. Se a rede bloquear o DNS do `.invalid`, o resultado esperado continua "não abriu".
+3. `npm run build` (sem avisos) e `npm run test:e2e` completo (todos os specs).
+4. Documente: README (seção nova "Site final do cliente": importar da demo ou ZIP, checklist, aprovação, baixar ZIP, conferir endereço, limites de 25 MB/300 arquivos/60 MB, onde ficam os arquivos e que entram no backup), CHANGELOG em "## Próxima atualização", `docs/AI_HANDOFF.md` (troque "EM ANDAMENTO" por "concluída" com as evidências reais) e este arquivo.
+5. Commit pequeno e push na `feat/cloud-3d` (se o push falhar por credencial, peça ao proprietário para enviar pelo GitHub Desktop: botão Push origin com o repositório Sellora e o branch `feat/cloud-3d` selecionados; depois confira com `git ls-remote origin refs/heads/feat/cloud-3d`).
+6. **No Windows (com o proprietário):** `npm run desktop:build` e conferir no app empacotado a ficha do projeto (importar ZIP, prévia, baixar ZIP); `npm run desktop:verify-security` (a 1.9 + melhorias de 2026-12-05 liberam notificação só na janela principal). Fechar versão (`npm run release`) só com autorização.
+
+Não testado e que exige o proprietário: publicar de verdade num host (Cloudflare Pages, Netlify ou hospedagem do cliente) e conferir pelo Sellora; criar versão "da demo" com uma demo V6 real (o caminho está coberto por teste unitário com site V6 gravado em disco, não pela tela).
+
+Depois desta entrega, os outros caminhos continuam à escolha do proprietário:
+- **Validação com dados reais (o proprietário precisa participar):** modo Supabase (credenciais dele), app empacotado no dia a dia, leitor de tela real (NVDA/Narrador) e navegação só por teclado, geração paga pela API da Anthropic (só com autorização e teto).
+- **Manutenção sem decisão nova:** acompanhar Electron 46 (hoje alfa) e electron-builder 27 estável (fecha os achados restantes do `npm audit`); calibrar a Fila do dia quando houver leads reais.
+- **Publicação automática (Coolify)** do site final, reaproveitando `src/lib/publishing`, só quando houver servidor e autorização.
 
 Para cada entrega: objetivo, arquivos, riscos, critérios de aceite, implementação, testes reais, correções, documentação (README, DECISIONS, CHANGELOG em "## Próxima atualização", AI_HANDOFF e este arquivo). Commits pequenos na `feat/cloud-3d`, com push a cada entrega concluída. Distinga solicitado / implementado / testado / pendente e não declare teste, build ou navegação sem evidência.
 
