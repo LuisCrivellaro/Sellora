@@ -1,6 +1,6 @@
 # Prompt para a próxima IA (Sellora)
 
-Copie tudo abaixo da linha para a próxima sessão (outra conta ou outro computador). Atualizado em 2026-12-06 (tarde).
+Copie tudo abaixo da linha para a próxima sessão (outra conta ou outro computador). Atualizado em 2026-12-06 (noite).
 
 ---
 
@@ -15,6 +15,7 @@ Autorizações: implementar, testar, commit e push **somente** na branch `feat/c
 - **Versão 1.9 fechada e instalada** em 2026-12-04 com autorização do proprietário (`npm run release -- --id instalador-nsis-20261204`): 518 unitários, lint, typecheck, `desktop:build`, `desktop:verify` com todos os PASS. O Sellora 1.9 está instalado no computador dele em `%LOCALAPPDATA%\Programs\sellora` (entrada 1.9.0 em Aplicativos instalados, atalho "Sellora" na Área de Trabalho e no Menu Iniciar; o atalho "Sellora 1.8" do portátil foi removido; as cópias antigas em `Área de Trabalho\Sellora` ficaram para ele apagar). Aberto pelo app instalado: título "Sellora 1.9" em 7,9 s com o perfil real.
 - **Versão 1.8** fechada antes, no mesmo dia (id `fases-0-3-vendas-operacao-confiabilidade-20261204`). O CHANGELOG tem "## Próxima atualização" no topo com as mudanças de 2026-12-05.
 - **`main` = 1.9:** a `feat/cloud-3d` foi mesclada no `main` duas vezes em 2026-12-04, cada vez com autorização do proprietário (1.8 no commit `ecd5d92`; depois a 1.9 com o instalador), sem force push. Trabalho novo continua na `feat/cloud-3d`; levar ao `main` de novo exige nova autorização.
+- **Site final do cliente (2026-12-06, macOS, só na `feat/cloud-3d`):** concluído e testado (ver seção 3); falta conferir no app empacotado do Windows.
 - **Depois da 1.9 (2026-12-05, macOS, só na `feat/cloud-3d`, não está no `main` nem em versão fechada):** verificação da 1.9 no Mac (518 unitários, build, E2E no Chrome) e três melhorias (commit `5a0ddfc`): aviso pelo sistema operacional para avisos urgentes novos (opcional, desligado por padrão; permissão `notifications` só na janela principal), margem de ruído na comparação antes/depois (LCP, CLS e peso que mudam de faixa por pouco não contam) e "como chegar/traçar rota" como chamada para ação. Evidências: 525 unitários, lint, typecheck, build, E2E 36/36 no Chrome. **Pendente no Windows:** `npm run desktop:verify-security` (agora espera notificação liberada só na janela principal) e uma notificação real no app instalado. Estão em "## Próxima atualização" do CHANGELOG; entram no app instalado só com um novo `npm run release` (exige autorização).
 - **Última verificação completa (Windows 11, Edge, Node 24/26):** 517 testes unitários (5 "live" pulados), lint, typecheck, `npm run build`, `npm run test:e2e` 35 PASS, `npm run test:e2e:prod` 35 PASS, `npm run desktop:verify` (com o Claw3D local), `desktop:verify-security` 6 PASS e `desktop:verify-config` 3 PASS no executável 1.8; com o instalador: 518 unitários, `desktop:verify`, `verify-config`, `verify-security` e `verify-installer` (3 PASS) na pasta `win-unpacked` e no app instalado em pasta temporária.
 
@@ -25,13 +26,13 @@ Autorizações: implementar, testar, commit e push **somente** na branch `feat/c
 - Rode `npm ci`, `npm run doctor`, `npm test`, `npm run lint`, `npm run typecheck`, `npm run build` e relate o resultado real antes de mudar código. `npm run doctor` sem bloqueios é o esperado (avisos normais: Node ≠ 24, Claude Code/Codex ausentes, sem `.env.local`). `npm run test:e2e` precisa do Edge instalado (no macOS: `SELLORA_E2E_CHANNEL=chrome`); nunca baixe navegadores sem autorização.
 
 ## 3. O que fazer agora
-**Há uma entrega em andamento: "Site final do cliente"** (pedido do proprietário em 2026-12-06: publicar o site contratado sem contratar hospedagem; arquivos guardados como versões dentro do Sellora). Desenho em `docs/DECISIONS.md` (entrada 2026-12-06) e estado exato em `docs/AI_HANDOFF.md` (primeira entrada "EM ANDAMENTO"). O código está commitado na `feat/cloud-3d` com lint, typecheck e unitários passando; falta fechar a verificação. Faça, nesta ordem:
-1. `npm ci` se preciso; `npm run lint`, `npm run typecheck`, `npm test` (esperado: 531 passaram, 6 pulados).
-2. Rode `npx playwright test e2e/client-site.spec.ts` (no macOS com `SELLORA_E2E_CHANNEL=chrome`; no Windows usa o Edge). Corrija o que falhar **no teste ou no app** sem afrouxar o que o teste prova: importar ZIP pela tela, prévia com CSS carregado e link `sobre/`, ZIP baixado igual ao importado, aprovação exigida antes de conferir, evidência curta recusada, endereço `.invalid` dá "não abriu" e o projeto continua sem site no ar, axe sem violações, 390 px sem rolagem lateral. Se a rede bloquear o DNS do `.invalid`, o resultado esperado continua "não abriu".
-3. `npm run build` (sem avisos) e `npm run test:e2e` completo (todos os specs).
-4. Documente: README (seção nova "Site final do cliente": importar da demo ou ZIP, checklist, aprovação, baixar ZIP, conferir endereço, limites de 25 MB/300 arquivos/60 MB, onde ficam os arquivos e que entram no backup), CHANGELOG em "## Próxima atualização", `docs/AI_HANDOFF.md` (troque "EM ANDAMENTO" por "concluída" com as evidências reais) e este arquivo.
-5. Commit pequeno e push na `feat/cloud-3d` (se o push falhar por credencial, peça ao proprietário para enviar pelo GitHub Desktop: botão Push origin com o repositório Sellora e o branch `feat/cloud-3d` selecionados; depois confira com `git ls-remote origin refs/heads/feat/cloud-3d`).
-6. **No Windows (com o proprietário):** `npm run desktop:build` e conferir no app empacotado a ficha do projeto (importar ZIP, prévia, baixar ZIP); `npm run desktop:verify-security` (a 1.9 + melhorias de 2026-12-05 liberam notificação só na janela principal). Fechar versão (`npm run release`) só com autorização.
+**"Site final do cliente" está concluído no macOS (2026-12-06)**: publicar o site contratado sem contratar hospedagem, com versões guardadas dentro do Sellora (da demo V6 ou de um ZIP), checklist, aprovação do cliente, ZIP para subir no host e conferência do endereço publicado. Desenho em `docs/DECISIONS.md` (2026-12-06), uso no README ("Site final do cliente"), evidências em `docs/AI_HANDOFF.md` (entrada "Concluída — Site final do cliente"): lint, typecheck, 531 unitários (6 pulados), `npm run build` sem avisos e `npm run test:e2e` 37/37 no Chrome. Está em "## Próxima atualização" do CHANGELOG; entra no app instalado só com um novo `npm run release` (exige autorização).
+
+Próximo passo, **no Windows com o proprietário**:
+1. `git pull --ff-only origin feat/cloud-3d`, `npm ci`, `npm test`, `npm run test:e2e` (Edge).
+2. `npm run desktop:build` e conferir no app empacotado a ficha de um projeto: importar ZIP, abrir prévia, baixar ZIP.
+3. `npm run desktop:verify-security` (a 1.9 + melhorias de 2026-12-05 liberam notificação só na janela principal) e uma notificação real no app.
+4. Fechar versão (`npm run release`) só com autorização.
 
 Não testado e que exige o proprietário: publicar de verdade num host (Cloudflare Pages, Netlify ou hospedagem do cliente) e conferir pelo Sellora; criar versão "da demo" com uma demo V6 real (o caminho está coberto por teste unitário com site V6 gravado em disco, não pela tela).
 

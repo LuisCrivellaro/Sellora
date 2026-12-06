@@ -2,6 +2,8 @@
 
 ## Próxima atualização
 
+- Site final do cliente na ficha do projeto: guarde cada versão do site entregue (copiada da demo V6 do lead ou importada de um ZIP), com prévia, checklist de 9 itens e a aprovação do cliente. Baixe o ZIP da versão aprovada, suba no host que escolher e cole o endereço: o Sellora confere a página publicada contra a versão e só marca o projeto como publicado se for igual. Nada é publicado nem contratado pelo Sellora; os arquivos ficam na pasta de dados e entram nos backups.
+
 - Avisos pelo sistema operacional (opcional, desligado por padrão, em Configurações › Follow-ups e avisos): com o Sellora aberto, mesmo minimizado, itens urgentes novos do sino viram notificação do sistema. Ao ligar, o que já estava no sino não é avisado; cada fato avisa uma vez, no máximo 3 por vez e com intervalo de 10 minutos; respeita o silenciar. No app desktop a permissão de notificação vale só para a janela principal, nunca para as demos nem para o escritório 3D.
 - Antes e depois: quando um item numérico (LCP, CLS, peso) muda de faixa por uma diferença menor que a margem de uma medição de laboratório (0,3 s, 0,03, 50 KB ou 10%), ele não conta como melhora nem piora e não vira fato para a abordagem; o motivo aparece na comparação.
 - Auditoria: "Ver como chegar" e "Traçar rota" contam como chamada para ação na primeira tela do celular (é a ação principal de muitos negócios locais).

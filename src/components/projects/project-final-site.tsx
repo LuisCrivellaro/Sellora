@@ -8,7 +8,7 @@ import { Field, TextArea, TextInput } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { createVersionFromDemo, getClientSite, saveVersionReview, uploadVersionZip, verifyPublishedSite, versionPreviewUrl, versionZipUrl } from "@/lib/client-sites/client";
-import { CHECKLIST_IDS, CHECKLIST_ITEMS, checklistDone, MAX_ZIP_BYTES, type ChecklistId, type ClientSiteView, type PublicationCheck, type SiteVersion } from "@/lib/client-sites/types";
+import { CHECKLIST_IDS, CHECKLIST_ITEMS, checklistDone, MAX_ZIP_BYTES, versionReviewSchema, type ChecklistId, type ClientSiteView, type PublicationCheck, type SiteVersion } from "@/lib/client-sites/types";
 import { updateProjectSite } from "@/lib/data/repository";
 import { useStore } from "@/lib/data/store";
 import { formatDate } from "@/lib/dates";
@@ -171,10 +171,14 @@ function VersionPanel({ project, version, clientName, lastCheck, onSite }: { pro
   const dirty = JSON.stringify(checklist) !== JSON.stringify(version.checklist) || approved !== !!version.approval || (approved && (approvalOn !== version.approval?.on || evidence !== version.approval?.evidence)) || note !== version.note;
 
   const save = async () => {
+    const review = { checklist, approval: approved ? { on: approvalOn, evidence } : null, note };
+    // Mesmas regras do servidor, conferidas antes de enviar (o servidor continua validando).
+    const parsed = versionReviewSchema.safeParse(review);
+    if (!parsed.success) { setFormError(parsed.error.issues[0]?.message ?? "Revise os campos."); return; }
     setSaving(true);
     setFormError("");
     try {
-      onSite(await saveVersionReview(project.id, version.id, { checklist, approval: approved ? { on: approvalOn, evidence } : null, note }));
+      onSite(await saveVersionReview(project.id, version.id, review));
       notify({ kind: "success", title: `Revisão da versão ${version.number} salva` });
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Não foi possível salvar.");

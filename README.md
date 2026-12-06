@@ -129,6 +129,14 @@ Sem Supabase configurado, os dados ficam **apenas no `localStorage` deste navega
 - Se a demo do lead foi publicada pela Sellora (Coolify), a ficha oferece "Usar a publicação da demo" para preencher endereço e domínio; só use se ela virou o site contratado. Nada é publicado, renovado ou pago por aqui: é registro.
 - Supabase: rode `20261203120000_project_sites.sql` (colunas `projects.site` e `transactions.source_key` e índice único por dono). Dados antigos recebem "sem site" e "sem origem" sozinhos.
 
+## Site final do cliente (Projetos › ficha do projeto › Site final)
+- Cada projeto guarda as versões do site entregue, numeradas e nunca regravadas. Uma versão nasce da demo V6 do lead ("Começar pela demo do lead" / "Nova versão da demo") ou de um ZIP com o site ("Importar ZIP", `index.html` na raiz ou numa pasta única, que é removida; `.DS_Store`, `__MACOSX` e afins são ignorados).
+- Limites: ZIP de até 25 MB, até 300 arquivos, 15 MB por arquivo e 60 MB descompactado. Caminhos com `..`, absolutos ou tipos não permitidos são recusados.
+- "Abrir prévia" serve a versão em `/site-final/<projeto>/<versão>/` em sandbox (origem opaca: o site não lê cookies, armazenamento nem rotas do Sellora; formulários e chamadas de rede ficam desligados; fontes, imagens e mapas HTTPS de fora carregam); `sobre/` abre o `index.html` da pasta.
+- Checklist antes de publicar (9 itens) e a aprovação do cliente (data e como aprovou, mínimo 5 caracteres) ficam salvos por versão.
+- **O Sellora não publica.** "Baixar ZIP" entrega os mesmos arquivos da versão numa pasta `site-<cliente>-v<n>`; você sobe no host que escolher (Cloudflare Pages, Netlify, hospedagem do cliente) e cola o endereço em "Conferir publicação". A conferência só libera com a aprovação salva; o Sellora baixa a página inicial e os estilos e compara byte a byte com a versão. Só "igual à versão" marca o projeto como publicado com esse endereço (em "Site no ar"); "diferente" ou "não abriu" não muda nada. Endereços locais e da rede interna são recusados.
+- Os arquivos ficam em `<pasta de dados>/client-sites/<projeto>/` (`site.json` e `versions/<id>/`) e entram nos backups, que copiam a pasta de dados inteira.
+
 ## Portfólio (Projetos › Portfólio)
 - Só entra site **no ar**, com endereço público e com a **autorização do cliente registrada**: resposta (Autorizado / Não autorizado / Não pedida), data e como foi obtida (ex.: "WhatsApp em 12/11, print guardado"; a prova fica fora do app). Sem autorização para o nome, o card mostra só segmento e cidade. Cada mudança de resposta fica no histórico do projeto.
 - **Captura:** "Capturar o site" abre o endereço no navegador do motor da auditoria (1A) e guarda a página inicial; na base de demonstração fica desligada (endereços fictícios).
