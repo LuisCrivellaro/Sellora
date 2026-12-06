@@ -105,10 +105,13 @@ a { color: inherit; }
 .js .grade > .bloco:nth-child(2) { animation-delay: .1s; }
 .js .grade > .bloco:nth-child(3) { animation-delay: .2s; }
 .js .grade > .bloco:nth-child(4) { animation-delay: .3s; }
+/* Fotos da grade: só transform (a captura de página inteira do QA reinicia animações de opacidade com atraso). */
+.js .grade > figure.bloco { animation-name: entrar-foto; }
 .js .revelar { opacity: 0; transform: translateY(22px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
 .js .revelar.is-visivel { opacity: 1; transform: none; }
 
 @keyframes entrar { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes entrar-foto { from { transform: translateY(18px) scale(.97); } to { transform: none; } }
 
 @media (hover: hover) and (pointer: fine) {
   .botao:hover { transform: translateY(-2px); }
