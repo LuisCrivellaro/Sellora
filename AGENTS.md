@@ -20,6 +20,8 @@ Uma solicitação para apenas definir ou validar esta convenção preserva a ver
 
 ## Skills do projeto
 
+Para expandir ou auditar a biblioteca de templates V7 (`template-library/`), use as skills `.agents/skills/template-hunter`, `component-hunter`, `creative-director`, `template-builder` e `demo-quality-auditor`, nessa ordem; guia em `docs/DEMO_ENGINE_V7.md`. A aprovação de template é sempre do proprietário.
+
 Para criar, editar ou revisar demos em Leads → Demos, use `.claude/skills/unique-site-designer/SKILL.md`. Compare imagens e textos com o histórico em `docs/DEMO_DESIGN_HISTORY.md`. Os conceitos aprovados e sua vinculação aos negócios ficam em `src/lib/demos/concepts.ts`.
 
 Para analisar e modernizar o site de um negócio local a partir de uma URL, leia `.claude/skills/modernizar-sites-locais/SKILL.md` e siga suas referências de diagnóstico e capturas. A skill inclui scripts para capturas equivalentes em computador/celular e montagem do cartão antes/depois.

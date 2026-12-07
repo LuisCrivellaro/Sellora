@@ -104,7 +104,21 @@ A nota de 0 a 100 (`quality.score`) só é preenchida por revisão humana ou aud
 
 **Hipótese a validar com leads reais, não comprovada:** o V7 converte pelo menos tão bem quanto o V6 em hamburguerias, a um custo muito menor. Para validar: mandar demos V6 e V7 para leads parecidos e comparar a taxa de resposta, com amostra mínima de 5 por grupo (a mesma regra da conversão por segmento).
 
-## 10. Como criar um template novo
+## 10. Skills de trabalho
+
+Ficam em `.agents/skills/` (oficial), com espelho idêntico em `.claude/skills/` conferido por `src/lib/demos/v7/skills.test.ts`. São para quem desenvolve a biblioteca; o app não as usa na geração e o pacote do Windows não as inclui.
+
+| Skill | Papel |
+|---|---|
+| `template-hunter` | Referências externas com licença verificada e categoria A–E, sem compra, paywall ou script desconhecido |
+| `component-hunter` | Padrões de bloco (cardápio, horários, contato...) reescritos para o template, sem dependências nem rede |
+| `creative-director` | Cartão de conceito que difere dos templates existentes em pelo menos três eixos |
+| `template-builder` | Construção e versionamento do template até passar nos testes e no navegador |
+| `demo-quality-auditor` | Bloqueios e nota proposta (0–100) com evidências, para o dono confirmar |
+
+Ordem de uso numa expansão: `template-hunter` → `creative-director` → `template-builder` (com `component-hunter` quando faltar um bloco) → `demo-quality-auditor` → aprovação do dono.
+
+## 11. Como criar um template novo
 
 1. Crie a pasta `template-library/templates/<grupo>/<id>/` com `template.json`, `index.html`, `styles.css`, `script.js` (sem marcadores) e `sample/` com fotos de licença registrada.
 2. Use só os caminhos do contexto de renderização (`business.*`, `copy.*`, `menu.*`, `hours.*`, `instagram`, `has.*`, `images.<id>.*`, `palette.*`, `fonts.*`, `year`, `show.<seção>`). O teste recusa caminho desconhecido.
