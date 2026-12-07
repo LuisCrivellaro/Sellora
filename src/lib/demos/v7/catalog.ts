@@ -40,7 +40,7 @@ export async function templateCatalog(root = process.cwd()): Promise<{ templates
   const decisions = await readDecisions();
   const decided = applyDecisions(raw, decisions);
   const templates = decided.templates.map(({ manifest: m, group, dir }): TemplateSummary => {
-    const preview = (kind: PreviewKind) => (existsSync(path.join(dir, "previews", `${kind}.webp`)) ? `/api/demos/templates/${m.id}/preview?kind=${kind}&v=${encodeURIComponent(m.version)}` : null);
+    const preview = (kind: PreviewKind) => (existsSync(path.join(/*turbopackIgnore: true*/ dir, "previews", `${kind}.webp`)) ? `/api/demos/templates/${m.id}/preview?kind=${kind}&v=${encodeURIComponent(m.version)}` : null);
     return {
       id: m.id, name: m.name, group, version: m.version, status: m.status, decision: decisions.items[m.id] ?? null,
       segments: m.segments, styles: m.styles, description: m.description, concept: m.concept,
@@ -64,6 +64,6 @@ export async function templatePreviewFile(id: string, kind: string, root = proce
   const { templates } = await loadLibrary(root);
   const template = templates.find((item) => item.manifest.id === id);
   if (!template) return null;
-  const file = path.join(template.dir, "previews", `${kind}.webp`);
+  const file = path.join(/*turbopackIgnore: true*/ template.dir, "previews", `${kind}.webp`);
   return existsSync(file) ? file : null;
 }

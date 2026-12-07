@@ -90,7 +90,7 @@ A nota de 0 a 100 (`quality.score`) só é preenchida por revisão humana ou aud
 **Não testado (exige o computador do dono ou gasto):**
 - Uma geração V7 real com Codex (imagens) e, no modo IA, com Claude.
 - O app empacotado (`desktop/build.mjs` agora copia `template-library`, mas o build do Windows não foi rodado).
-- `npm run build` e E2E completos nesta branch.
+- E2E completo (`npm run test:e2e`) nesta branch. O `npm run build` passou sem avisos em 2026-12-07, depois de marcar os caminhos dinâmicos da biblioteca com `turbopackIgnore`.
 
 ## 9. V6 × V7 (avaliação honesta)
 

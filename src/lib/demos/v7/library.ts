@@ -23,18 +23,18 @@ export interface LibraryLoad { templates: LoadedTemplate[]; errors: { path: stri
 
 const dirs = async (where: string) => (await readdir(where, { withFileTypes: true }).catch(() => [])).filter((entry) => entry.isDirectory() && /^[a-z][a-z0-9-]*$/.test(entry.name)).map((entry) => entry.name).sort();
 
-export function libraryRoot(root = process.cwd()) { return path.join(root, TEMPLATE_LIBRARY_DIR); }
+export function libraryRoot(root = process.cwd()) { return path.join(/*turbopackIgnore: true*/ root, TEMPLATE_LIBRARY_DIR); }
 
 /** Lê e valida um template. Erro de manifesto, arquivo ausente ou marcador quebrado = template recusado (com motivo). */
 export async function loadTemplateDir(dir: string, group: string): Promise<LoadedTemplate> {
-  const raw = await readFile(path.join(dir, "template.json"), "utf8").catch(() => { throw new Error("template.json ausente"); });
+  const raw = await readFile(path.join(/*turbopackIgnore: true*/ dir, "template.json"), "utf8").catch(() => { throw new Error("template.json ausente"); });
   let json: unknown;
   try { json = JSON.parse(raw); } catch { throw new Error("template.json não é JSON válido"); }
   const parsed = templateManifestSchema.safeParse(json);
   if (!parsed.success) throw new Error(`manifesto inválido: ${parsed.error.issues.slice(0, 3).map((issue) => `${issue.path.join(".") || "(raiz)"}: ${issue.message}`).join("; ")}`);
   const manifest = parsed.data;
   if (manifest.id !== path.basename(dir)) throw new Error(`o id "${manifest.id}" precisa ser igual ao nome da pasta`);
-  const [html, css, js] = await Promise.all(TEMPLATE_FILES.map((file) => readFile(path.join(dir, file), "utf8").catch(() => (file === "script.js" ? "" : null))));
+  const [html, css, js] = await Promise.all(TEMPLATE_FILES.map((file) => readFile(path.join(/*turbopackIgnore: true*/ dir, file), "utf8").catch(() => (file === "script.js" ? "" : null))));
   if (html === null || css === null) throw new Error("index.html e styles.css são obrigatórios");
   parseTemplate(html, `${manifest.id}/index.html`);
   parseTemplate(css, `${manifest.id}/styles.css`);
@@ -43,11 +43,11 @@ export async function loadTemplateDir(dir: string, group: string): Promise<Loade
 }
 
 export async function loadLibrary(root = process.cwd()): Promise<LibraryLoad> {
-  const base = path.join(libraryRoot(root), "templates");
+  const base = path.join(/*turbopackIgnore: true*/ libraryRoot(root), "templates");
   const out: LibraryLoad = { templates: [], errors: [] };
   for (const group of await dirs(base)) {
-    for (const slug of await dirs(path.join(base, group))) {
-      const dir = path.join(base, group, slug);
+    for (const slug of await dirs(path.join(/*turbopackIgnore: true*/ base, group))) {
+      const dir = path.join(/*turbopackIgnore: true*/ base, group, slug);
       try { out.templates.push(await loadTemplateDir(dir, group)); }
       catch (error) { out.errors.push({ path: `${group}/${slug}`, message: error instanceof Error ? error.message : String(error) }); }
     }
@@ -67,7 +67,7 @@ export async function findTemplate(id: string, root = process.cwd()): Promise<Lo
 
 /** Foto de amostra (licenciada) de uma vaga de imagem, lida da pasta do template. */
 export async function readSample(template: LoadedTemplate, sample: string): Promise<Buffer> {
-  const file = path.resolve(template.dir, sample);
+  const file = path.resolve(/*turbopackIgnore: true*/ template.dir, sample);
   if (!file.startsWith(path.resolve(template.dir) + path.sep)) throw new Error("caminho de amostra fora do template");
   return readFile(file);
 }
