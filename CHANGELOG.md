@@ -1,6 +1,6 @@
 # Histórico de atualizações do Sellora
 
-## Próxima atualização
+## 2.0 — 2026-12-12
 
 - Site final do cliente na ficha do projeto: guarde cada versão do site entregue (copiada da demo V6 do lead ou importada de um ZIP), com prévia, checklist de 9 itens e a aprovação do cliente. Baixe o ZIP da versão aprovada, suba no host que escolher e cole o endereço: o Sellora confere a página publicada contra a versão e só marca o projeto como publicado se for igual. Nada é publicado nem contratado pelo Sellora; os arquivos ficam na pasta de dados e entram nos backups.
 
